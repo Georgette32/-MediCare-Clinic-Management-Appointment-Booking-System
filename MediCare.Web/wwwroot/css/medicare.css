@@ -514,7 +514,7 @@ small, .small { font-size: 13px; }
 .mc-content .table-responsive, .mc-content > .table, .mc-content form > .table { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); margin-bottom: 24px; }
 .mc-content .table-responsive > .table { border-radius: var(--radius-lg); overflow: hidden; }
 .mc-content .table > tbody > tr:last-child > * { border-bottom: 0; }
-.list-group { --bs-list-group-bg: var(--surface-raised); --bs-list-group-border-color: var(--line); --bs-list-group-border-radius: var(--radius-lg); --bs-list-group-color: var(--ink); --bs-list-group-action-hover-bg: var(--teal-soft); --bs-list-group-action-hover-color: var(--ink); --bs-list-group-active-bg: var(--teal); --bs-list-group-active-border-color: var(--teal); --bs-list-group-item-padding-y: 12px; --bs-list-group-item-padding-x: 16px; box-shadow: var(--shadow-panel); }
+.list-group { --bs-list-group-bg: var(--surface-raised); --bs-list-group-border-color: var(--line); --bs-list-group-border-radius: var(--radius-lg); --bs-list-group-color: var(--ink); --bs-list-group-action-hover-bg: var(--surface-sunken); --bs-list-group-action-hover-color: var(--ink); --bs-list-group-action-active-bg: var(--teal-soft); --bs-list-group-action-active-color: var(--ink); --bs-list-group-active-bg: var(--teal-soft); --bs-list-group-active-border-color: var(--line); --bs-list-group-item-padding-y: 12px; --bs-list-group-item-padding-x: 16px; box-shadow: var(--shadow-panel); }
 
 /* Badges: status tints, never solid Bootstrap colours */
 .badge { --bs-badge-font-size: 12px; --bs-badge-font-weight: 600; --bs-badge-padding-y: 4px; --bs-badge-padding-x: 8px; --bs-badge-border-radius: var(--radius-sm); }
@@ -701,8 +701,10 @@ html.mc-theme-fade, html.mc-theme-fade *, html.mc-theme-fade *::before, html.mc-
 }
 
 /* Text on teal fills uses on-teal, which flips to dark when teal turns light in the dark themes */
-.list-group { --bs-list-group-active-color: var(--on-teal); }
-.list-group-item.active .text-white-50 { color: var(--on-teal) !important; opacity: .8; }
+.list-group { --bs-list-group-active-color: var(--ink); }
+.list-group-item.active { font-weight: 600; box-shadow: inset 3px 0 0 var(--teal); }
+[dir="rtl"] .list-group-item.active { box-shadow: inset -3px 0 0 var(--teal); }
+.list-group-item.active .text-white-50 { color: var(--ink-muted) !important; font-weight: 400; }
 .pagination { --bs-pagination-active-color: var(--on-teal); }
 .dropdown-menu { --bs-dropdown-link-active-color: var(--on-teal); }
 .btn-outline-primary, .btn-outline-success, .btn-outline-info { --bs-btn-hover-color: var(--on-teal); --bs-btn-active-color: var(--on-teal); }
@@ -1613,3 +1615,38 @@ a.mc-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; 
 [data-theme="auto"] .mc-signin-claim .mc-wm b { color: var(--teal); }
 [data-theme="auto"] .mc-signin-claim .mc-mark-heart { stroke: var(--deep); }
 }
+
+/* Busy hours chart (Analytics/_HourlyChart): booked vs arrived as dumbbells, doctor time as tanks. Positions are SVG attributes, colours come from the theme tokens. */
+.mc-hourly-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; margin-bottom: 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink-muted); }
+.mc-hourly-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.mc-hourly-legend svg { width: 14px; height: 14px; overflow: visible; }
+.mc-hourly-scroll { overflow-x: auto; }
+.mc-hourly { display: block; width: 100%; min-width: 860px; height: auto; font-family: inherit; font-variant-numeric: tabular-nums; }
+.mc-hourly text { fill: var(--ink-muted); font-size: 12px; }
+.mc-hourly .mc-hourly-rowlabel { font-size: 13px; font-weight: 500; }
+.mc-hourly .mc-hourly-hour { font-weight: 500; }
+.mc-hourly-session { fill: var(--teal-soft); }
+.mc-hourly .mc-hourly-session-name { fill: var(--teal-strong); font-size: 13px; font-weight: 500; }
+.mc-hourly .mc-hourly-session-days { fill: var(--teal-strong); }
+.mc-hourly-closed { fill: url(#mc-hourly-hatch); stroke: var(--line); stroke-width: 1; }
+.mc-hourly-closed.is-plot { stroke: none; opacity: 0.55; }
+.mc-hourly-hatch-line { stroke: var(--line); stroke-width: 1.5; }
+.mc-hourly-grid { stroke: var(--line); stroke-width: 1; }
+.mc-hourly-baseline { stroke: var(--line-strong); stroke-width: 1; }
+.mc-hourly-divider { stroke: var(--line); stroke-width: 1; }
+.mc-hourly-gap { stroke-width: 3; stroke-linecap: round; }
+.mc-hourly-gap.is-up { stroke: var(--teal); }
+.mc-hourly-gap.is-down { stroke: var(--line-strong); }
+.mc-hourly-booked { fill: var(--surface-raised); stroke: var(--line-strong); stroke-width: 2; }
+.mc-hourly-arrived { fill: var(--aqua); }
+.mc-hourly .mc-hourly-value-booked { font-size: 11px; }
+.mc-hourly .mc-hourly-value-arrived { fill: var(--ink); font-weight: 600; }
+.mc-hourly-tank-bg { fill: var(--surface-sunken); }
+.mc-hourly-tank { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.mc-hourly-fill { fill: var(--teal); }
+.mc-hourly-fill.is-hot { fill: var(--vermilion); }
+.mc-hourly .mc-hourly-util { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.mc-hourly .mc-hourly-util.is-hot { fill: var(--vermilion); }
+.mc-hourly-after { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.mc-hourly .mc-hourly-after-value { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.mc-hourly .mc-hourly-after-unit, .mc-hourly .mc-hourly-after-label { font-size: 11px; }

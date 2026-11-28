@@ -68,8 +68,8 @@ else if (doc is not null)
     </section>
 
     <section class="mc-panel mc-card mb-4">
-        <div class="mc-card-head"><h2>Busy hours: booked vs actual arrivals</h2></div>
-        <p class="small text-secondary">Totals for each hour of the day over the period. Grey bars are booked appointment starts; teal bars are patients who actually arrived. Use it to see which hours need more slots.</p>
+        <div class="mc-card-head"><h2>Busy hours</h2></div>
+        <p class="small text-secondary">Patients each hour, and how much of the doctor's open time they filled. Totals over the selected days. Hours where more patients arrived than were booked need more slots.</p>
         @await Html.PartialAsync("~/Views/Analytics/_HourlyChart.cshtml", doc.Hours)
     </section>
 

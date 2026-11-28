@@ -5,22 +5,63 @@
     static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     // Razor treats <text> as its own transition element, so SVG text labels are emitted as raw markup.
-    static Microsoft.AspNetCore.Html.IHtmlContent SvgText(double x, double y, string anchor, int size, string content, string fill) =>
+    static Microsoft.AspNetCore.Html.IHtmlContent SvgText(double x, double y, string anchor, string cssClass, string content) =>
         new Microsoft.AspNetCore.Html.HtmlString(
-            $"<text x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{anchor}\" font-size=\"{size}\" fill=\"{fill}\">{System.Net.WebUtility.HtmlEncode(content)}</text>");
+            $"<text x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{anchor}\" class=\"{cssClass}\">{System.Net.WebUtility.HtmlEncode(content)}</text>");
+
+    static string SessionName(int startHour) => startHour < 12 ? "Morning" : startHour < 17 ? "Afternoon" : "Evening";
+
+    static string Pct(double? value) => value is null ? "-" : (value.Value * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
+
+    static bool Active(HourBucket h) => h.OpenMinutes > 0 || h.ScheduledStarts > 0 || h.ActualArrivals > 0 || h.BusyMinutes > 0;
 }
 @{
-    var hours = Model.Where(h => h.OpenMinutes > 0 || h.ScheduledStarts > 0 || h.ActualArrivals > 0 || h.BusyMinutes > 0).ToArray();
+    var active = Model.Where(Active).ToArray();
+    HourBucket[] hours = [];
+    if (active.Length > 0)
+    {
+        // Keep every hour between the first and last active one so the axis reads to scale (no jump from 21:00 to 23:00).
+        var byHour = Model.ToDictionary(h => h.Hour);
+        var first = active.Min(h => h.Hour);
+        var last = active.Max(h => h.Hour);
+        hours = Enumerable.Range(first, last - first + 1)
+            .Select(h => byHour.TryGetValue(h, out var b) ? b : new HourBucket(h, 0, 0, 0, 0, null, null))
+            .ToArray();
+    }
+
+    // Layout in SVG user units; the SVG scales to the card width.
+    const double width = 1040, labelCol = 112;
+    const double schedTop = 0, schedH = 28;
+    const double plotTop = 40, plotH = 160;
+    const double baseline = plotTop + plotH;
+    const double tankTop = baseline + 46, tankH = 36;
+    const double height = tankTop + tankH + 26;
+    var n = Math.Max(1, hours.Length);
+    var colW = (width - labelCol) / n;
+    double Cx(int i) => labelCol + (i + 0.5) * colW;
+
     var peak = hours.Length == 0 ? 1 : Math.Max(1, hours.Max(h => Math.Max(h.ScheduledStarts, h.ActualArrivals)));
-    var width = 720.0;
-    var height = 260.0;
-    var top = 16.0;
-    var bottom = 36.0;
-    var left = 36.0;
-    var plotH = height - top - bottom;
-    var plotW = width - left - 8;
-    var slot = hours.Length == 0 ? 1.0 : plotW / hours.Length;
-    var barWidth = slot * 0.36;
+    var step = peak <= 10 ? 2 : peak <= 25 ? 5 : peak <= 50 ? 10 : peak <= 100 ? 20 : 50;
+    var niceMax = Math.Ceiling(peak / (double)step) * step;
+    var scale = (plotH - 16) / niceMax;
+    double Y(double v) => baseline - v * scale;
+
+    // Runs of consecutive open or closed hours, for the clinic row and the closed-hour shading.
+    var runs = new List<(int Start, int Length, bool Open)>();
+    for (var i = 0; i < hours.Length; i++)
+    {
+        var open = hours[i].OpenMinutes > 0;
+        if (runs.Count > 0 && runs[^1].Open == open)
+        {
+            runs[^1] = (runs[^1].Start, runs[^1].Length + 1, open);
+        }
+        else
+        {
+            runs.Add((i, 1, open));
+        }
+    }
+
+    var nearSaturation = (MG1Model.NearSaturationRho * 100).ToString("0", CultureInfo.InvariantCulture);
 }
 
 @if (hours.Length == 0)
@@ -29,62 +70,150 @@
 }
 else
 {
-    <svg viewBox="0 0 @F(width) @F(height)" role="img" aria-label="Booked appointment starts and actual arrivals for each hour" class="w-100" style="max-width:720px;height:auto">
-        @for (var g = 0; g <= 4; g++)
-        {
-            var gy = top + plotH - plotH * g / 4.0;
-            var gv = Math.Round(peak * g / 4.0, 1);
-            <line x1="@F(left)" y1="@F(gy)" x2="@F(width - 8)" y2="@F(gy)" stroke="var(--line, #cde4e4)" stroke-width="1" />
-            @SvgText(left - 6, gy + 4, "end", 11, gv.ToString(CultureInfo.InvariantCulture), "var(--ink-muted, #4a6a6f)")
-        }
-        @for (var i = 0; i < hours.Length; i++)
-        {
-            var h = hours[i];
-            var x = left + i * slot;
-            var sH = plotH * h.ScheduledStarts / peak;
-            var aH = plotH * h.ActualArrivals / peak;
-            <rect x="@F(x + slot * 0.12)" y="@F(top + plotH - sH)" width="@F(barWidth)" height="@F(sH)" fill="var(--line-strong, #6b8f93)">
-                <title>@h.Hour:00 scheduled starts: @h.ScheduledStarts</title>
-            </rect>
-            <rect x="@F(x + slot * 0.12 + barWidth)" y="@F(top + plotH - aH)" width="@F(barWidth)" height="@F(aH)" fill="var(--teal, #11727a)">
-                <title>@h.Hour:00 actual arrivals: @h.ActualArrivals</title>
-            </rect>
-            @SvgText(x + slot / 2, height - 12, "middle", 11, h.Hour.ToString("00"), "var(--ink-muted, #4a6a6f)")
-        }
-    </svg>
-    <div class="small text-secondary mt-1">
-        <span class="me-3"><span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background:var(--line-strong, #6b8f93)"></span>Booked appointment starts</span>
-        <span><span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background:var(--teal, #11727a)"></span>Actual arrivals</span>
+    <div class="mc-hourly-legend" aria-hidden="true">
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" class="mc-hourly-booked" /></svg>Booked starts</span>
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" class="mc-hourly-arrived" /></svg>Arrived</span>
+        <span><svg viewBox="0 0 14 14"><line x1="7" y1="2" x2="7" y2="12" class="mc-hourly-gap is-up" /></svg>More arrived than booked</span>
+        <span><svg viewBox="0 0 14 14"><rect x="3.5" y="6" width="7" height="6.5" rx="1.5" class="mc-hourly-fill" /><rect x="3" y="1" width="8" height="12" rx="2" class="mc-hourly-tank" /></svg>Doctor busy</span>
     </div>
-    <div class="table-responsive mt-3">
-        <table class="table table-sm text-center align-middle mb-0">
-            <thead>
-                <tr><th class="text-start">Hour</th>@foreach (var h in hours) { <th>@h.Hour.ToString("00")</th> }</tr>
-            </thead>
-            <tbody>
-                <tr><th class="text-start">Open (min)</th>@foreach (var h in hours) { <td>@h.OpenMinutes.ToString("0")</td> }</tr>
-                <tr><th class="text-start">Busy (min)</th>@foreach (var h in hours) { <td>@h.BusyMinutes.ToString("0")</td> }</tr>
-                <tr><th class="text-start">Utilization</th>@foreach (var h in hours) { <td>@(h.Utilization is null ? "-" : (h.Utilization.Value * 100).ToString("0") + "%")</td> }</tr>
-                <tr>
-                    <th class="text-start">Workload</th>
-                    @foreach (var h in hours)
+
+    <div class="mc-hourly-scroll">
+        <svg viewBox="0 0 @F(width) @F(height)" class="mc-hourly" role="img" aria-label="For each hour, booked appointment starts against patients who arrived, and how much of the doctor's open time was used. The same numbers are in the table that follows.">
+            <defs>
+                <pattern id="mc-hourly-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="8" class="mc-hourly-hatch-line" />
+                </pattern>
+            </defs>
+
+            @SvgText(0, schedTop + 19, "start", "mc-hourly-rowlabel", "Clinic")
+            @SvgText(0, plotTop + 14, "start", "mc-hourly-rowlabel", "Patients")
+            @SvgText(0, tankTop + 14, "start", "mc-hourly-rowlabel", "Doctor busy")
+
+            @foreach (var run in runs)
+            {
+                var x = labelCol + run.Start * colW + 2;
+                var w = run.Length * colW - 4;
+                if (run.Open)
+                {
+                    var startHour = hours[run.Start].Hour;
+                    var days = (int)Math.Round(hours.Skip(run.Start).Take(run.Length).Max(h => h.OpenMinutes) / 60.0);
+                    var daysText = days == 1 ? "1 day" : $"{days} days";
+                    <rect x="@F(x)" y="@F(schedTop)" width="@F(w)" height="@F(schedH)" rx="10" class="mc-hourly-session">
+                        <title>@SessionName(startHour) session, @startHour.ToString("00"):00 to @((startHour + run.Length).ToString("00")):00, open on @daysText</title>
+                    </rect>
+                    if (w >= 150)
                     {
-                        if (h.Workload is null)
-                        {
-                            <td>-</td>
-                        }
-                        else if (h.Workload.Value >= MG1Model.NearSaturationRho)
-                        {
-                            <td class="text-danger fw-semibold" title="Patients arrived faster than about @((MG1Model.NearSaturationRho * 100).ToString("0"))% of what the doctor can see">@((h.Workload.Value * 100).ToString("0"))%</td>
-                        }
-                        else
-                        {
-                            <td>@((h.Workload.Value * 100).ToString("0"))%</td>
-                        }
+                        @SvgText(x + 12, schedTop + 19, "start", "mc-hourly-session-name", SessionName(startHour) + " session")
+                        @SvgText(x + w - 12, schedTop + 19, "end", "mc-hourly-session-days", daysText)
                     }
-                </tr>
-            </tbody>
-        </table>
+                    else if (w >= 70)
+                    {
+                        @SvgText(x + w / 2, schedTop + 19, "middle", "mc-hourly-session-name", SessionName(startHour))
+                    }
+                }
+                else
+                {
+                    <rect x="@F(x)" y="@F(schedTop)" width="@F(w)" height="@F(schedH)" rx="10" class="mc-hourly-closed" />
+                    if (w >= 50)
+                    {
+                        @SvgText(x + w / 2, schedTop + 18, "middle", "mc-hourly-closed-label", "Closed")
+                    }
+                    <rect x="@F(x)" y="@F(plotTop)" width="@F(w)" height="@F(plotH)" rx="10" class="mc-hourly-closed is-plot" />
+                }
+            }
+
+            @for (var g = step; g <= niceMax; g += step)
+            {
+                <line x1="@F(labelCol)" y1="@F(Y(g))" x2="@F(width)" y2="@F(Y(g))" class="mc-hourly-grid" />
+            }
+            <line x1="@F(labelCol)" y1="@F(baseline)" x2="@F(width)" y2="@F(baseline)" class="mc-hourly-baseline" />
+
+            @for (var i = 0; i < hours.Length; i++)
+            {
+                var h = hours[i];
+                var cx = Cx(i);
+                var b = h.ScheduledStarts;
+                var a = h.ActualArrivals;
+                <g>
+                    <title>@h.Hour.ToString("00"):00 · @b booked starts, @a arrived</title>
+                    @if (b > 0 && a > 0 && a != b)
+                    {
+                        <line x1="@F(cx)" y1="@F(Y(b))" x2="@F(cx)" y2="@F(Y(a))" class="mc-hourly-gap @(a > b ? "is-up" : "is-down")" />
+                    }
+                    @if (b > 0)
+                    {
+                        <circle cx="@F(cx)" cy="@F(Y(b))" r="6" class="mc-hourly-booked" />
+                        @SvgText(cx - 11, Math.Min(Y(b) + 4, baseline - 3), "end", "mc-hourly-value-booked", b.ToString(CultureInfo.InvariantCulture))
+                    }
+                    @if (a > 0)
+                    {
+                        <circle cx="@F(cx)" cy="@F(Y(a))" r="5" class="mc-hourly-arrived" />
+                        @SvgText(cx + 10, Math.Min(Y(a) + 4, baseline - 3), "start", "mc-hourly-value-arrived", a.ToString(CultureInfo.InvariantCulture))
+                    }
+                </g>
+                @SvgText(cx, baseline + 20, "middle", "mc-hourly-hour", h.Hour.ToString("00") + ":00")
+            }
+
+            <line x1="0" y1="@F(baseline + 32)" x2="@F(width)" y2="@F(baseline + 32)" class="mc-hourly-divider" />
+
+            @for (var i = 0; i < hours.Length; i++)
+            {
+                var h = hours[i];
+                var cx = Cx(i);
+                if (h.OpenMinutes > 0)
+                {
+                    var util = Math.Clamp(h.Utilization ?? 0, 0, 1);
+                    var fillH = (tankH - 3) * util;
+                    var hot = h.Workload is { } rho && rho >= MG1Model.NearSaturationRho;
+                    <g>
+                        <title>@h.Hour.ToString("00"):00 · busy @F(Math.Round(h.BusyMinutes)) of @F(Math.Round(h.OpenMinutes)) open minutes@(h.Workload is null ? "" : $", workload {Pct(h.Workload)}")</title>
+                        <rect x="@F(cx - 11)" y="@F(tankTop)" width="22" height="@F(tankH)" rx="5" class="mc-hourly-tank-bg" />
+                        @if (fillH > 0)
+                        {
+                            <rect x="@F(cx - 9.5)" y="@F(tankTop + tankH - 1.5 - fillH)" width="19" height="@F(fillH)" rx="3.5" class="mc-hourly-fill @(hot ? "is-hot" : "")" />
+                        }
+                        <rect x="@F(cx - 11)" y="@F(tankTop)" width="22" height="@F(tankH)" rx="5" class="mc-hourly-tank" />
+                    </g>
+                    @SvgText(cx, tankTop + tankH + 18, "middle", hot ? "mc-hourly-util is-hot" : "mc-hourly-util", Pct(h.Utilization))
+                }
+                else if (h.BusyMinutes > 0)
+                {
+                    <g>
+                        <title>@h.Hour.ToString("00"):00 · @F(Math.Round(h.BusyMinutes)) minutes with patients after the session closed</title>
+                        <rect x="@F(cx - 24)" y="@F(tankTop)" width="48" height="@F(tankH)" rx="6" class="mc-hourly-after" />
+                    </g>
+                    @SvgText(cx, tankTop + 17, "middle", "mc-hourly-after-value", "+" + F(Math.Round(h.BusyMinutes)))
+                    @SvgText(cx, tankTop + 30, "middle", "mc-hourly-after-unit", "min")
+                    @SvgText(cx, tankTop + tankH + 16, "middle", "mc-hourly-after-label", "after close")
+                }
+                else
+                {
+                    @SvgText(cx, tankTop + tankH / 2 + 5, "middle", "mc-hourly-none", "–")
+                }
+            }
+        </svg>
     </div>
-    <p class="small text-secondary mt-2 mb-0">Workload compares the patients who arrived in that hour with how many the doctor can see in an hour. Red hours are near or over capacity, even when the day’s average looks fine.</p>
+
+    <table class="visually-hidden">
+        <caption>Booked starts, arrivals and doctor time for each hour</caption>
+        <thead>
+            <tr><th scope="col">Hour</th><th scope="col">Booked starts</th><th scope="col">Arrived</th><th scope="col">Open (min)</th><th scope="col">Busy (min)</th><th scope="col">Utilization</th><th scope="col">Workload</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var h in hours)
+            {
+                <tr>
+                    <th scope="row">@h.Hour.ToString("00"):00</th>
+                    <td>@h.ScheduledStarts</td>
+                    <td>@h.ActualArrivals</td>
+                    <td>@h.OpenMinutes.ToString("0")</td>
+                    <td>@h.BusyMinutes.ToString("0")</td>
+                    <td>@Pct(h.Utilization)</td>
+                    <td>@Pct(h.Workload)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <p class="small text-secondary mt-2 mb-0">Doctor busy is the share of open minutes spent with patients. A red fill means patients arrived faster than about @nearSaturation% of what the doctor can see in that hour. Dashed boxes are minutes worked after a session closed.</p>
 }
