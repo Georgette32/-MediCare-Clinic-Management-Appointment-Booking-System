@@ -14,5 +14,12 @@ public static class MustChangePasswordPolicy
         path.StartsWithSegments("/js", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWithSegments("/lib", StringComparison.OrdinalIgnoreCase) ||
         path.Equals("/favicon.ico", StringComparison.OrdinalIgnoreCase) ||
-        path.Value?.EndsWith(".styles.css", StringComparison.OrdinalIgnoreCase) == true;
+        IsRootStyleBundle(path);
+
+    // Only the root bundle (/MediCare.Web.styles.css). A deeper path ending in .styles.css is a routed action
+    // ({controller}/{action}/{id}), so a suffix match would let it skip the session guard.
+    private static bool IsRootStyleBundle(PathString path) =>
+        path.Value is { } value &&
+        value.LastIndexOf('/') == 0 &&
+        value.EndsWith(".styles.css", StringComparison.OrdinalIgnoreCase);
 }

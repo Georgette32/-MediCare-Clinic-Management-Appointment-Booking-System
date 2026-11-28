@@ -23,9 +23,23 @@ public sealed class AccountSecurityTests
     [InlineData("/css/site.css", true, false)]
     [InlineData("/Reports/export.csv", true, true)]
     [InlineData("/Home/Index", false, false)]
+    [InlineData("/MediCare.Web.styles.css", true, false)]
+    [InlineData("/Reception/Patients/x.styles.css", true, true)]
+    [InlineData("/Account/Profile/x.styles.css", true, true)]
     public void Password_gate_redirects_until_change_except_password_change_logout_and_static_files(string path, bool mustChange, bool expected)
     {
         Assert.Equal(expected, MustChangePasswordPolicy.ShouldRedirect(mustChange, new Microsoft.AspNetCore.Http.PathString(path)));
+    }
+
+    [Theory]
+    [InlineData("/MediCare.Web.styles.css", true)]
+    [InlineData("/css/site.css", true)]
+    [InlineData("/Reception/Patients/x.styles.css", false)]
+    [InlineData("/Reception/ResetPatientPassword/x.styles.css", false)]
+    [InlineData("/Admin/x.styles.css", false)]
+    public void Only_real_static_paths_skip_the_session_guard(string path, bool expected)
+    {
+        Assert.Equal(expected, MustChangePasswordPolicy.IsStaticAsset(new Microsoft.AspNetCore.Http.PathString(path)));
     }
 
     [Fact]

@@ -81,6 +81,8 @@ public sealed class EfStaffAccountRepository(MediCareDbContext dbContext) : ISta
             return false;
 
         user.IsActive = isActive;
+        if (!isActive)
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
         var doctor = await dbContext.Doctors.SingleOrDefaultAsync(item => item.ApplicationUserId == userId, cancellationToken);
         if (doctor is not null)
         {

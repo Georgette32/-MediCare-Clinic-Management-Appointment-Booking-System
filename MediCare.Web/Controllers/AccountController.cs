@@ -19,6 +19,7 @@ public sealed class AccountController(
     IEmailVerificationService emailVerification,
     TimeProvider time,
     IWebHostEnvironment environment,
+    IConfiguration configuration,
     Microsoft.Extensions.Options.IOptions<MediCare.Infrastructure.Email.EmailOptions> emailOptions) : Controller
 {
     [Authorize]
@@ -245,7 +246,7 @@ public sealed class AccountController(
 
     private bool IsFetch => string.Equals(Request.Headers["X-Requested-With"], "fetch", StringComparison.Ordinal);
 
-    private string SiteUrl => $"{Request.Scheme}://{Request.Host}";
+    private string SiteUrl => PublicSiteUrl.Resolve(configuration, Request);
 
     private object State(ApplicationUser user, string status, string? message)
     {

@@ -24,8 +24,9 @@ public sealed class TemporaryPasswordMailer(
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null || string.IsNullOrWhiteSpace(user.Email))
             return new TemporaryPasswordMail(TemporaryPasswordMailStatus.NoEmail);
-        // A sign-up that never entered its code may have a mistyped address that belongs to someone else.
-        if (EmailCodeRules.IsPending(user))
+        // Only an address proven by a code: a pending sign-up or an address changed on the profile may be mistyped or
+        // belong to someone else.
+        if (!user.EmailConfirmed)
             return new TemporaryPasswordMail(TemporaryPasswordMailStatus.Unverified);
 
         try
