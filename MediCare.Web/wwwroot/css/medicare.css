@@ -185,6 +185,8 @@ textarea.mc-field-ctl { height: auto; min-height: 88px; padding: var(--space-2) 
 .mc-ticket-stub::before, .mc-ticket-stub::after { content: ""; position: absolute; inset-inline-end: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
 .mc-ticket-stub::before { top: -9px; } .mc-ticket-stub::after { bottom: -9px; }
 .mc-ticket-no { font-family: var(--font-signage); font-size: 46px; line-height: 44px; white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mc-ticket-time { display: grid; justify-items: center; font-size: 40px; line-height: 40px; }
+.mc-ticket-time small { font-size: 18px; line-height: 20px; font-weight: 700; }
 .mc-ticket-src { font-size: 12px; line-height: 16px; font-weight: 600; }
 .mc-ticket-main { display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5); min-width: 0; align-content: start; }
 .mc-ticket-who { font-size: 17px; line-height: 26px; font-weight: 600; }

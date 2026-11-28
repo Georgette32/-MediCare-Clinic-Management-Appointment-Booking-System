@@ -125,7 +125,7 @@ else
                         {
                             var ticketClass = item.State == ScheduledBoardState.Called ? "mc-ticket-called" : string.Empty;
                             <article class="mc-ticket @ticketClass" aria-label="Appointment @item.StartTime.ToString(Clock.Format, Clock.Culture)">
-                                <div class="mc-ticket-stub"><span class="mc-ticket-no">@item.StartTime.ToString(Clock.Format, Clock.Culture)</span><span class="mc-ticket-src">Appointment</span></div>
+                                <div class="mc-ticket-stub"><span class="mc-ticket-no mc-ticket-time">@item.StartTime.ToString("h:mm", Clock.Culture)<small>@item.StartTime.ToString("tt", Clock.Culture)</small></span><span class="mc-ticket-src">Appointment</span></div>
                                 <div class="mc-ticket-main">
                                     <div class="mc-ticket-who">@item.PatientName</div>
                                     <div class="mc-ticket-meta" dir="ltr">@item.PatientPhone</div>
