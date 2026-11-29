@@ -14,7 +14,8 @@ It runs a clinic's day from booking to the doctor's room: appointments, the live
 ![EF Core](https://img.shields.io/badge/EF%20Core-10.0-6DB33F)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
-![xUnit](https://img.shields.io/badge/tests-780%2B%20xUnit-5E2B97)
+[![tests](https://github.com/Nour5080/MediCare58/actions/workflows/tests.yml/badge.svg)](https://github.com/Nour5080/MediCare58/actions/workflows/tests.yml)
+![xUnit](https://img.shields.io/badge/tests-1%2C000%2B%20xUnit-5E2B97)
 ![Architecture](https://img.shields.io/badge/architecture-Clean-0F766E)
 
 </div>
@@ -25,6 +26,8 @@ It runs a clinic's day from booking to the doctor's room: appointments, the live
 
 - [Why MediCare](#why-medicare)
 - [Highlights](#highlights)
+- [Screenshots](#screenshots)
+- [Try the live demo](#try-the-live-demo)
 - [Features](#features)
 - [Roles](#roles)
 - [Architecture](#architecture)
@@ -35,6 +38,7 @@ It runs a clinic's day from booking to the doctor's room: appointments, the live
 - [Project structure](#project-structure)
 - [Security](#security)
 - [Documentation](#documentation)
+- [License](#license)
 - [Author](#author)
 
 ---
@@ -66,8 +70,29 @@ flowchart LR
 | 📊 **Queue analytics** | Measured λ, μ, ρ, Wq, Ws, Lq, Ls with an M/G/1 reference model and Little's Law check |
 | 🔐 **Hardened security** | Email verification, lockout, rate limiting, forced password change, resource-level policies |
 | 🌗 **Polished UI** | Responsive Bootstrap 5 design, light and dark themes, Arabic and Latin fonts |
-| ✅ **Well tested** | 780+ unit, authorization and in-process integration tests |
+| ✅ **Well tested** | 1,000+ unit, authorization and in-process integration tests, run on every push |
 | 🚀 **Deployed** | Running in production at [medicare58.runasp.net](https://medicare58.runasp.net) |
+
+---
+
+## Screenshots
+
+| | |
+|:---:|:---:|
+| ![Doctor statistics](docs/screenshots/doctor-statistics.png)<br>**Doctor statistics**: waiting time, workload and no-shows measured from the desk | ![Busy hours, dark theme](docs/screenshots/busy-hours-dark.png)<br>**Busy hours** (dark theme): booked vs. actual arrivals per hour |
+| ![Booking calendar](docs/screenshots/booking-calendar.png)<br>**Booking calendar**: a doctor's open days and working hours | ![Find a doctor](docs/screenshots/find-a-doctor.png)<br>**Find a doctor** by specialization, day or name |
+| ![Patient appointments](docs/screenshots/patient-appointments.png)<br>**My appointments**: pending, confirmed, moved and cancelled visits | ![Medical history](docs/screenshots/medical-history.png)<br>**Medical history** with diagnoses and prescriptions |
+
+<p align="center"><img src="docs/screenshots/home.png" alt="MediCare home page" width="80%"><br><b>Home page</b></p>
+
+---
+
+## Try the live demo
+
+The app is live at **[medicare58.runasp.net](https://medicare58.runasp.net)**.
+
+- **As a patient:** choose *Create an account*, sign up with an Egyptian mobile number and verify your email with the 6-digit code. You can then find a doctor and request an appointment.
+- **As staff (Reception, Doctor, Admin):** staff accounts are created by the clinic, so they can't be self-registered. The screenshots above show those screens, and you can run them locally with the demo data in [Getting started](#5-add-demo-data-optional-development-only).
 
 ---
 
@@ -271,7 +296,9 @@ dotnet run --project MediCare.Web -- --seed-demo-today
 dotnet test MediCare.slnx
 ```
 
-The suite has **780+ tests**: domain and service unit tests, authorization tests for every role, hand-computed analytics tests, and integration tests. The integration tests start the real web application in-process against a **disposable LocalDB database** that is created and deleted automatically, so LocalDB must be available on the machine.
+The suite has **1,000+ tests** (1,005 test cases from 780 test methods): domain and service unit tests, authorization tests for every role, hand-computed analytics tests, and integration tests. The integration tests start the real web application in-process against a **disposable LocalDB database** that is created and deleted automatically, so LocalDB must be available on the machine.
+
+GitHub Actions runs the whole suite on Windows with LocalDB on every push and pull request to `main` ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 ---
 
@@ -317,6 +344,12 @@ MediCare.slnx
 | [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Current system summary |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Phase checklist |
 | [`docs/WORK_LOG.md`](docs/WORK_LOG.md) | Development history |
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ---
 
