@@ -3,30 +3,26 @@ using System.Net;
 namespace MediCare.Infrastructure.Email;
 
 /// <summary>
-/// The branded "your temporary password" message sent after reception resets a password, or after "Forgot password". It carries no username
+/// The branded "your temporary password" message sent after reception resets a patient's password. It carries no username
 /// or phone number, so the password alone is not enough to sign in.
 /// </summary>
 public static class TemporaryPasswordEmail
 {
     private const string Font = "'Readex Pro','Segoe UI',Helvetica,Arial,sans-serif";
 
-    /// <param name="requestedByUser">True for "Forgot password" on the sign-in page; false when reception reset it.</param>
-    public static EmailMessage Build(string fullName, string temporaryPassword, string toAddress, string siteUrl, bool requestedByUser = false)
+    public static EmailMessage Build(string fullName, string temporaryPassword, string toAddress, string siteUrl)
     {
         var firstName = VerificationEmail.FirstName(fullName);
         var site = siteUrl.TrimEnd('/');
         var signIn = site + "/Account/Login";
 
         if (VerificationEmail.IsArabic)
-            return BuildArabic(fullName, temporaryPassword, toAddress, signIn, requestedByUser);
+            return BuildArabic(fullName, temporaryPassword, toAddress, signIn);
 
-        // Who started the reset changes the wording; the self-service mail also says what to do if it was not them.
-        var reason = requestedByUser ? "You asked to reset your MediCare password." : "The clinic reception reset your MediCare password.";
-        var reasonHtml = requestedByUser ? "you asked to reset your MediCare password." : "the clinic reception reset your MediCare password.";
-        var signInWith = requestedByUser ? "your usual mobile number or username" : "your mobile number";
-        var notYou = requestedByUser
-            ? "Didn't ask for this? Your old password no longer works. Sign in with the password above and choose a new one, or contact the clinic reception."
-            : "Didn't ask for this? Contact the clinic reception.";
+        const string reason = "The clinic reception reset your MediCare password.";
+        const string reasonHtml = "the clinic reception reset your MediCare password.";
+        const string signInWith = "your mobile number";
+        const string notYou = "Didn't ask for this? Contact the clinic reception.";
 
         var text =
             $"Hi {firstName},\n\n" +
@@ -69,17 +65,15 @@ public static class TemporaryPasswordEmail
             Sensitive: true);
     }
 
-    // Arabic version: same facts and the same security notes. The password is Latin, verbatim, on its own line in the text
+    // Arabic version: same facts and the same security note. The password is Latin, verbatim, on its own line in the text
     // and in a left-to-right cell in the HTML so punctuation in it does not reorder; the sign-in link also gets its own line.
-    private static EmailMessage BuildArabic(string fullName, string temporaryPassword, string toAddress, string signIn, bool requestedByUser)
+    private static EmailMessage BuildArabic(string fullName, string temporaryPassword, string toAddress, string signIn)
     {
         var firstName = VerificationEmail.FirstName(fullName, "عزيزي المستخدم");
 
-        var reason = requestedByUser ? "طلبتَ إعادة تعيين كلمة مرور MediCare." : "قام استقبال العيادة بإعادة تعيين كلمة مرور MediCare.";
-        var signInWith = requestedByUser ? "رقم الموبايل أو اسم المستخدم المعتاد لديك" : "رقم الموبايل الخاص بك";
-        var notYou = requestedByUser
-            ? "لم تطلب هذا؟ كلمة مرورك القديمة لم تعد تعمل. سجّل الدخول بكلمة المرور الموضحة أعلاه واختر كلمة مرور جديدة، أو تواصل مع استقبال العيادة."
-            : "لم تطلب هذا؟ تواصل مع استقبال العيادة.";
+        const string reason = "قام استقبال العيادة بإعادة تعيين كلمة مرور MediCare.";
+        const string signInWith = "رقم الموبايل الخاص بك";
+        const string notYou = "لم تطلب هذا؟ تواصل مع استقبال العيادة.";
 
         var text =
             $"مرحبًا {firstName}،\n\n" +

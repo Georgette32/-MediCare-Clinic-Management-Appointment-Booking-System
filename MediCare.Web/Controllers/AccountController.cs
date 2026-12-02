@@ -24,7 +24,7 @@ public sealed class AccountController(
     IConfiguration configuration,
     Microsoft.Extensions.Options.IOptions<MediCare.Infrastructure.Email.EmailOptions> emailOptions,
     IPasswordResetService passwordReset,
-    ITemporaryPasswordMailer temporaryPasswordMailer,
+    IPasswordResetLinkMailer passwordResetLinkMailer,
     Microsoft.Extensions.Caching.Memory.IMemoryCache memoryCache,
     ILogger<AccountController> logger,
     IStringLocalizer<SharedResource> localizer) : Controller
@@ -82,6 +82,15 @@ public sealed class AccountController(
             ? await profileService.ChangeEmailAsync(userId, form.Email, cancellationToken)
             : new AccountProfileResult(false, "Enter a valid email address.");
         SetProfileResult(result);
+
+        // A new address is not trusted until a code sent to it is entered, so send one and go to the verify page.
+        if (result.Succeeded && await userManager.FindByIdAsync(userId.ToString()) is { } user && EmailCodeRules.IsPending(user))
+        {
+            var sent = await emailVerification.SendCodeAsync(user, SiteUrl, cancellationToken);
+            if (sent.Status == EmailCodeSendStatus.Failed)
+                TempData["VerifySendFailed"] = true;
+            return RedirectToAction(nameof(VerifyEmail));
+        }
         return RedirectToAction(nameof(Profile));
     }
 
@@ -144,16 +153,10 @@ public sealed class AccountController(
         if (!EmailCodeRules.IsPending(user))
             return RedirectToAction("Index", "Home");
 
-        // Arriving with no usable code (expired, used up, or signing in again later) sends a fresh one, unless one was
-        // sent less than a minute ago; reloading the page therefore never floods the inbox.
+        // This page only shows the state of the current code. Codes are sent by sign-up, sign-in, Resend and Change email
+        // (all POSTs), so opening this page never sends an email.
         var sendFailed = TempData["VerifySendFailed"] is true;
         var state = emailVerification.GetState(user);
-        if (state.ExpiresAtUtc is null && state.CooldownSeconds == 0)
-        {
-            var sent = await emailVerification.SendCodeAsync(user, SiteUrl, cancellationToken);
-            sendFailed = sent.Status == EmailCodeSendStatus.Failed;
-            state = emailVerification.GetState(user);
-        }
 
         ViewData["PublicChrome"] = true;
         // Local development without a Gmail App Password writes the code to the console instead of sending it; say so
@@ -305,16 +308,44 @@ public sealed class AccountController(
             return View(model);
 
         var userName = LoginUserName.Resolve(model.UserName);
+        var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        // Too many recent wrong passwords for this account from this address: refuse without checking the password.
+        if (LoginThrottle.IsBlocked(memoryCache, userName, clientIp))
+        {
+            ModelState.AddModelError(string.Empty, localizer[LoginFailureMessage(model.UserName)].Value);
+            return View(model);
+        }
+
         var result = await signInManager.PasswordSignInAsync(userName, model.Password, model.RememberMe, lockoutOnFailure: true);
         if (result.Succeeded)
         {
             // Deactivated accounts get the same generic message as a wrong password, so account state is not revealed.
             var user = await userManager.FindByNameAsync(userName);
             if (AccountAccessPolicy.IsSessionAllowed(user is not null, user?.IsActive ?? false))
+            {
+                LoginThrottle.Clear(memoryCache, userName, clientIp);
+
+                // A patient with no live code (expired, or signing in again later) gets a fresh one here, not on a GET.
+                if (user is not null && EmailCodeRules.IsPending(user))
+                {
+                    var state = emailVerification.GetState(user);
+                    if (state.ExpiresAtUtc is null && state.CooldownSeconds == 0)
+                    {
+                        var sent = await emailVerification.SendCodeAsync(user, SiteUrl, HttpContext.RequestAborted);
+                        if (sent.Status == EmailCodeSendStatus.Failed)
+                            TempData["VerifySendFailed"] = true;
+                    }
+                }
+
                 return Url.IsLocalUrl(model.ReturnUrl) ? LocalRedirect(model.ReturnUrl!) : RedirectToAction("Index", "Home");
+            }
 
             await signInManager.SignOutAsync();
         }
+
+        // Every other outcome counts as a failed attempt: a wrong password, an unknown account, a lockout or a deactivated account.
+        LoginThrottle.RecordFailure(memoryCache, userName, clientIp);
 
         // One message for a wrong password, an unknown account, a deactivated account and a lockout, so the page never
         // reveals which accounts exist; it still says what to check.
@@ -340,14 +371,14 @@ public sealed class AccountController(
         if (!ModelState.IsValid)
             return View(model);
 
-        await SendTemporaryPasswordAsync(model.UserName, cancellationToken);
+        await SendResetLinkAsync(model.UserName, cancellationToken);
 
         // Same answer whether or not an account matched, so this page cannot be used to find out who has an account.
         TempData["ForgotPasswordSent"] = true;
         return RedirectToAction(nameof(ForgotPassword));
     }
 
-    private async Task SendTemporaryPasswordAsync(string input, CancellationToken cancellationToken)
+    private async Task SendResetLinkAsync(string input, CancellationToken cancellationToken)
     {
         var userName = LoginUserName.Resolve(input);
         var user = await userManager.FindByNameAsync(userName);
@@ -365,8 +396,7 @@ public sealed class AccountController(
             }
         }
 
-        // The password is only replaced when the new one can be delivered: an active account with a confirmed address.
-        // Resetting an account whose email was never confirmed would lock its owner out for nothing.
+        // Only an active account with a confirmed address gets a link; anything else could not be delivered safely.
         if (user is null || !user.IsActive || !user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email))
             return;
 
@@ -375,19 +405,84 @@ public sealed class AccountController(
             return;
         memoryCache.Set(cooldownKey, true, ForgotPasswordCooldown);
 
-        var reset = await passwordReset.ResetOwnPasswordAsync(user.Id, cancellationToken);
-        if (!reset.Succeeded)
+        if (!await passwordReset.CanResetOwnPasswordAsync(user.Id, cancellationToken))
         {
             memoryCache.Remove(cooldownKey);
             return;
         }
 
-        logger.LogInformation("Account {UserId} asked for a temporary password from the sign-in page.", user.Id);
-        var mail = await temporaryPasswordMailer.SendAsync(
-            user.Id, reset.TemporaryPassword!, SiteUrl, cancellationToken, requestedByUser: true);
-        // The old password is already replaced; a failed send must not also make the owner wait out the cooldown.
+        logger.LogInformation("Account {UserId} asked for a password reset link from the sign-in page.", user.Id);
+        // Nothing changes on the account until the link is used, so this cannot lock anyone out: the current password keeps
+        // working, and the link is one-time and expires after an hour.
+        var mail = await passwordResetLinkMailer.SendAsync(user.Id, SiteUrl, cancellationToken);
+        // A failed send must not also make the owner wait out the cooldown.
         if (mail.Status != TemporaryPasswordMailStatus.Sent)
             memoryCache.Remove(cooldownKey);
+    }
+
+    /// <summary>The link is valid only for an account that may still reset its own password.</summary>
+    private async Task<ApplicationUser?> FindResettableUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null || !user.IsActive || !await passwordReset.CanResetOwnPasswordAsync(user.Id, cancellationToken))
+            return null;
+        return user;
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ResetPassword(Guid userId, string? token, CancellationToken cancellationToken)
+    {
+        // The page carries a one-time token, so browsers and proxies must not keep it.
+        Response.Headers.CacheControl = "no-store, no-cache";
+
+        var user = await FindResettableUserAsync(userId, cancellationToken);
+        if (user is null || string.IsNullOrEmpty(token) ||
+            !await userManager.VerifyUserTokenAsync(user, userManager.Options.Tokens.PasswordResetTokenProvider, UserManager<ApplicationUser>.ResetPasswordTokenPurpose, token))
+            return View(new ResetPasswordViewModel { LinkInvalid = true });
+
+        return View(new ResetPasswordViewModel { UserId = userId, Token = token });
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RateLimitPolicies.Otp)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store, no-cache";
+
+        if (string.IsNullOrEmpty(model.Token))
+            return View(new ResetPasswordViewModel { LinkInvalid = true });
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var user = await FindResettableUserAsync(model.UserId, cancellationToken);
+        if (user is null)
+            return View(new ResetPasswordViewModel { LinkInvalid = true });
+
+        // A password chosen through the emailed link also clears a forced temporary-password change and any lockout. Set
+        // here, these are saved in the same write as the new password (and not at all if the reset fails).
+        user.MustChangePassword = false;
+        user.LockoutEnd = null;
+        user.AccessFailedCount = 0;
+
+        // Identity checks the one-time token and the password rules. It also changes the security stamp, which ends every
+        // other session and makes the link single-use.
+        var result = await userManager.ResetPasswordAsync(user, model.Token, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            if (result.Errors.Any(error => error.Code == "InvalidToken"))
+                return View(new ResetPasswordViewModel { LinkInvalid = true });
+
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, localizer[error.Description].Value);
+            return View(model);
+        }
+
+        logger.LogInformation("Account {UserId} chose a new password from a reset link.", user.Id);
+        TempData["StatusMessage"] = "Your password was changed. Sign in with the new one.";
+        return RedirectToAction(nameof(Login));
     }
 
     [Authorize]

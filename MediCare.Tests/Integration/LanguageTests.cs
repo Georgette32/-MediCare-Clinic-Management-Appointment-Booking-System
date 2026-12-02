@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 
 namespace MediCare.Tests.Integration;
@@ -162,11 +163,14 @@ public sealed class LanguageTests(PageWorldFixture world)
     public async Task A_user_held_on_the_change_password_page_can_still_switch_language()
     {
         var doctor = await world.Data.CreateDoctorAsync();
-        await PageSession.Anonymous(world.Factory).PostFormAsync("/Account/ForgotPassword", "/Account/ForgotPassword", [new("UserName", doctor.UserName)]);
-        var message = Assert.Single(world.Factory.Emails.Sent,
-            item => string.Equals(item.ToAddress, doctor.UserName, StringComparison.OrdinalIgnoreCase));
-        var temporaryPassword = System.Text.RegularExpressions.Regex.Match(message.TextBody, @"temporary password is:\s+(\S+)").Groups[1].Value;
-        var session = await PageSession.SignInAsync(world.Factory, doctor.UserName, temporaryPassword);
+        using (var scope = world.Factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<MediCare.Infrastructure.Identity.ApplicationUser>>();
+            var user = await users.FindByIdAsync(doctor.UserId.ToString());
+            user!.MustChangePassword = true;
+            Assert.True((await users.UpdateAsync(user)).Succeeded);
+        }
+        var session = await PageSession.SignInAsync(world.Factory, doctor.UserName, doctor.Password);
         Assert.Equal("/Account/ChangePassword", PageSession.LocationPath(await session.GetAsync("/")));
 
         var response = await session.PostFormAsync("/Language/Set", "/Account/ChangePassword",

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediCare.Infrastructure.Persistence;
 
-public sealed class EfMedicalRecordRepository(MediCareDbContext dbContext) : IMedicalRecordRepository
+public sealed class EfMedicalRecordRepository(MediCareDbContext dbContext, IClinicClock clinicClock) : IMedicalRecordRepository
 {
     public Task<Guid?> FindPatientIdForUserAsync(Guid applicationUserId, CancellationToken cancellationToken) =>
         dbContext.Patients
@@ -50,9 +50,13 @@ public sealed class EfMedicalRecordRepository(MediCareDbContext dbContext) : IMe
             return true;
         }
 
+        // A Confirmed booking opens the history only from the day of the visit: Reception can book any patient with any
+        // doctor, so a booking months ahead must not hand that doctor the whole record today.
+        var today = clinicClock.Today;
         return await dbContext.Appointments.AnyAsync(appointment =>
                 appointment.DoctorId == doctorId && appointment.PatientId == patientId &&
-                (appointment.Status == AppointmentStatus.Confirmed || appointment.Status == AppointmentStatus.Completed),
+                (appointment.Status == AppointmentStatus.Completed ||
+                 (appointment.Status == AppointmentStatus.Confirmed && appointment.AppointmentDate <= today)),
             cancellationToken);
     }
 

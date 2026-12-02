@@ -26,8 +26,9 @@ public sealed record MedicalViewer(MedicalViewerRole Role, Guid? PatientId, Guid
 public static class MedicalRecordAccessPolicy
 {
     /// <summary>
-    /// A treating relationship is at least one In-Consultation or Completed queue entry, or a Confirmed or Completed
-    /// appointment, between the doctor and the patient. The relationship itself is computed by the repository.
+    /// A treating relationship is at least one Called, In-Consultation or Completed queue entry, a Completed appointment,
+    /// or a Confirmed appointment whose day has come, between the doctor and the patient. The relationship itself is
+    /// computed by the repository.
     /// </summary>
     public static bool CanViewPatientHistory(MedicalViewer viewer, Guid patientId, bool hasTreatingRelationship) => viewer.Role switch
     {

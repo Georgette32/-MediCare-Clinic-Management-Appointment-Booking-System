@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using MediCare.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MediCare.Tests.Integration;
 
@@ -114,5 +117,60 @@ public sealed class EmailVerificationFlowTests(PageWorldFixture world)
         ]);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Enter your email address", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Opening_the_verify_page_never_sends_an_email()
+    {
+        var (session, email, _) = await RegisterAsync();
+        await ExpireCodeAsync(email);
+        var sentBefore = CountSentTo(email);
+
+        await session.GetOkHtmlAsync(VerifyPath);
+
+        Assert.Equal(sentBefore, CountSentTo(email));
+    }
+
+    [Fact]
+    public async Task A_pending_account_that_signs_in_later_gets_a_fresh_code()
+    {
+        var (_, email, phone) = await RegisterAsync();
+        await ExpireCodeAsync(email);
+        var sentBefore = CountSentTo(email);
+
+        _ = await PageSession.SignInAsync(world.Factory, phone, Password);
+
+        Assert.Equal(sentBefore + 1, CountSentTo(email));
+    }
+
+    [Fact]
+    public async Task Changing_the_profile_email_asks_for_a_code_at_the_new_address()
+    {
+        // A fresh patient with no email: not pending, so the change is the only thing that makes it pending.
+        var patient = await world.Data.CreatePatientAsync();
+        var session = await PageSession.SignInAsync(world.Factory, patient.PhoneNumber, patient.Password);
+        var newEmail = $"profile-{Guid.NewGuid():N}@example.invalid";
+
+        var response = await session.PostFormAsync("/Account/ProfileEmail", "/Account/Profile", [new("Email", newEmail)]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(VerifyPath, PageSession.LocationPath(response));
+        Assert.Single(world.Factory.Emails.Sent, message => message.ToAddress == newEmail);
+    }
+
+    private int CountSentTo(string address) =>
+        world.Factory.Emails.Sent.Count(message => string.Equals(message.ToAddress, address, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Ages the account's code past its expiry and its send time past the resend cooldown, as if time had passed.</summary>
+    private async Task ExpireCodeAsync(string email)
+    {
+        using var scope = world.Factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.FindByEmailAsync(email) ?? throw new InvalidOperationException("The test account was not found.");
+        var now = DateTimeOffset.UtcNow;
+        user.EmailCodeSentAtUtc = now.AddMinutes(-2);
+        user.EmailCodeExpiresAtUtc = now.AddMinutes(-1);
+        var saved = await users.UpdateAsync(user);
+        Assert.True(saved.Succeeded);
     }
 }

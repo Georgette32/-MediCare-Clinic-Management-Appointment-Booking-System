@@ -8,9 +8,12 @@ namespace MediCare.Application.Services;
 public interface IAccountProvisioningService
 {
     Task<IReadOnlyList<SpecializationChoice>> GetSpecializationsAsync(CancellationToken cancellationToken);
-    Task<AccountProvisioningResult> CreateDoctorAsync(CreateDoctorAccountRequest request, CancellationToken cancellationToken);
-    Task<AccountProvisioningResult> CreateReceptionistAsync(CreateStaffAccountRequest request, CancellationToken cancellationToken);
-    Task<AccountProvisioningResult> CreatePatientAsync(CreatePatientAccountRequest request, CancellationToken cancellationToken);
+    /// <summary>Admin creates a Doctor account. The actor is checked inside the service.</summary>
+    Task<AccountProvisioningResult> CreateDoctorAsync(CreateDoctorAccountRequest request, Guid actorUserId, CancellationToken cancellationToken);
+    /// <summary>Admin creates a Receptionist account. The actor is checked inside the service.</summary>
+    Task<AccountProvisioningResult> CreateReceptionistAsync(CreateStaffAccountRequest request, Guid actorUserId, CancellationToken cancellationToken);
+    /// <summary>Reception or Admin creates a Patient account for an in-person handover. The actor is checked inside the service.</summary>
+    Task<AccountProvisioningResult> CreatePatientAsync(CreatePatientAccountRequest request, Guid actorUserId, CancellationToken cancellationToken);
     Task<AccountProvisioningResult> RegisterPatientAsync(RegisterPatientAccountRequest request, CancellationToken cancellationToken);
 }
 
@@ -34,15 +37,20 @@ public sealed class AccountProvisioningService(
     IAccountProvisioningRepository accounts,
     IUnitOfWork unitOfWork) : IAccountProvisioningService
 {
+    private const string AdminRole = "Admin";
     private const string DoctorRole = "Doctor";
     private const string ReceptionistRole = "Receptionist";
     private const string PatientRole = "Patient";
+    private const string NotAllowedMessage = "You are not allowed to create this account.";
 
     public Task<IReadOnlyList<SpecializationChoice>> GetSpecializationsAsync(CancellationToken cancellationToken) =>
         accounts.GetSpecializationsAsync(cancellationToken);
 
-    public async Task<AccountProvisioningResult> CreateDoctorAsync(CreateDoctorAccountRequest request, CancellationToken cancellationToken)
+    public async Task<AccountProvisioningResult> CreateDoctorAsync(CreateDoctorAccountRequest request, Guid actorUserId, CancellationToken cancellationToken)
     {
+        var actor = await identity.FindAccountAsync(actorUserId, cancellationToken);
+        if (actor is null || !actor.Roles.Contains(AdminRole))
+            return AccountProvisioningResult.Failure(NotAllowedMessage);
         if (request.AppointmentDurationMinutes <= 0)
             return AccountProvisioningResult.Failure("Appointment duration must be a positive number of minutes.");
         if (request.SpecializationId == Guid.Empty || !await accounts.SpecializationExistsAsync(request.SpecializationId, cancellationToken))
@@ -71,8 +79,12 @@ public sealed class AccountProvisioningService(
         return AccountProvisioningResult.Success(temporaryPassword);
     }
 
-    public async Task<AccountProvisioningResult> CreateReceptionistAsync(CreateStaffAccountRequest request, CancellationToken cancellationToken)
+    public async Task<AccountProvisioningResult> CreateReceptionistAsync(CreateStaffAccountRequest request, Guid actorUserId, CancellationToken cancellationToken)
     {
+        var actor = await identity.FindAccountAsync(actorUserId, cancellationToken);
+        if (actor is null || !actor.Roles.Contains(AdminRole))
+            return AccountProvisioningResult.Failure(NotAllowedMessage);
+
         var email = NormalizeEmail(request.Email);
         if (await identity.EmailExistsAsync(email, cancellationToken))
             return AccountProvisioningResult.Failure("An account with this email already exists.");
@@ -86,8 +98,11 @@ public sealed class AccountProvisioningService(
         return AccountProvisioningResult.Success(temporaryPassword);
     }
 
-    public async Task<AccountProvisioningResult> CreatePatientAsync(CreatePatientAccountRequest request, CancellationToken cancellationToken)
+    public async Task<AccountProvisioningResult> CreatePatientAsync(CreatePatientAccountRequest request, Guid actorUserId, CancellationToken cancellationToken)
     {
+        var actor = await identity.FindAccountAsync(actorUserId, cancellationToken);
+        if (actor is null || !(actor.Roles.Contains(AdminRole) || actor.Roles.Contains(ReceptionistRole)))
+            return AccountProvisioningResult.Failure(NotAllowedMessage);
         if (!EgyptianMobileNumber.TryNormalize(request.PhoneNumber, out var phone, out var error))
             return AccountProvisioningResult.Failure(error);
         if (await accounts.PatientPhoneExistsAsync(phone, cancellationToken))

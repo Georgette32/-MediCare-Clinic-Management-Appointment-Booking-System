@@ -50,10 +50,21 @@ builder.Services.AddWebEncoders(options =>
     options.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(
         System.Text.Unicode.UnicodeRanges.BasicLatin, System.Text.Unicode.UnicodeRanges.Arabic));
 builder.Services.AddAuthorization();
+builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
 
 var app = builder.Build();
 
-await InitialAdminSeeder.SeedAsync(app.Services, InitialAdminSettings.FromConfiguration(builder.Configuration));
+// Outside Development the clinic must really send email. Without the Gmail App Password every sign-up code and
+// temporary password would only be written to the server log, so refuse to start instead.
+if (!app.Environment.IsDevelopment() &&
+    !app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<MediCare.Infrastructure.Email.EmailOptions>>().Value.CanSend)
+{
+    throw new InvalidOperationException(
+        "Email:Password is not set. Outside Development the app needs it to send verification codes and temporary passwords.");
+}
+
+// The BootstrapAdmin keys are needed only until the first Admin exists; after that they can be removed from the server.
+await InitialAdminSeeder.SeedAsync(app.Services, InitialAdminSettings.FromConfigurationIfPresent(builder.Configuration));
 
 // `dotnet run -- --seed-demo` (or the "seed-demo-data" launch profile) adds the demo data set and exits.
 if (args.Contains("--seed-demo", StringComparer.OrdinalIgnoreCase))
@@ -81,7 +92,7 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    // One year (set with AddHsts above) instead of the 30-day default.
     app.UseHsts();
 }
 

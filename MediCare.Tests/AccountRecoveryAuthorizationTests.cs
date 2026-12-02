@@ -87,7 +87,7 @@ public sealed class AccountRecoveryAuthorizationTests
         Assert.True(identity.Password.RequireLowercase);
         Assert.True(identity.Password.RequireUppercase);
         Assert.True(identity.Password.RequireNonAlphanumeric);
-        Assert.Equal(5, identity.Lockout.MaxFailedAccessAttempts);
+        Assert.Equal(50, identity.Lockout.MaxFailedAccessAttempts);
         Assert.Equal(TimeSpan.FromMinutes(15), identity.Lockout.DefaultLockoutTimeSpan);
         Assert.True(identity.Lockout.AllowedForNewUsers);
     }

@@ -27,6 +27,8 @@ public sealed class ReceptionController(
     IDoctorDirectoryService directory,
     IPasswordResetService passwordReset,
     ITemporaryPasswordMailer temporaryPasswordMailer,
+    INotificationService notifications,
+    IConfiguration configuration,
     ILogger<ReceptionController> logger) : Controller
 {
     private const int RecentDisruptionCount = 30;
@@ -46,11 +48,13 @@ public sealed class ReceptionController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreatePatient(PatientAccountViewModel model, CancellationToken cancellationToken)
     {
+        if (!TryGetApplicationUserId(out var actorId))
+            return Forbid();
         if (!ModelState.IsValid)
             return View(model);
 
         var result = await accountProvisioningService.CreatePatientAsync(
-            new CreatePatientAccountRequest(model.PhoneNumber, model.FullName), cancellationToken);
+            new CreatePatientAccountRequest(model.PhoneNumber, model.FullName), actorId, cancellationToken);
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)
@@ -94,22 +98,33 @@ public sealed class ReceptionController(
         }
 
         logger.LogInformation("Account {ActorUserId} reset the password of Patient account {TargetUserId}.", actorId, result.UserId);
+        try
+        {
+            await notifications.NotifyUserAsync(result.UserId!.Value, new NotificationDraft("PasswordReset", "Your password was reset", "Reception reset your password. If you didn't ask for this, contact the clinic."), cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Telling account {TargetUserId} about its password reset failed.", result.UserId);
+        }
         Response.Headers.CacheControl = "no-store, no-cache";
         var mail = await temporaryPasswordMailer.SendAsync(
-            result.UserId!.Value, result.TemporaryPassword!, $"{Request.Scheme}://{Request.Host}", cancellationToken);
+            result.UserId!.Value, result.TemporaryPassword!, PublicSiteUrl.Resolve(configuration, Request), cancellationToken);
+        // Once the password has been emailed, the page must not show it again.
+        var emailed = mail.Status == TemporaryPasswordMailStatus.Sent;
         return View("~/Views/Shared/PasswordReset.cshtml", new AccountCreatedViewModel
         {
             EmailNotice = mail.Status switch
             {
-                TemporaryPasswordMailStatus.Sent => $"We also emailed it to {mail.MaskedEmail}.",
+                TemporaryPasswordMailStatus.Sent => $"Emailed to {mail.MaskedEmail}.",
                 TemporaryPasswordMailStatus.NoEmail => "This account has no email address, so nothing was emailed.",
                 TemporaryPasswordMailStatus.Unverified => "Their email was never confirmed, so nothing was emailed.",
                 _ => "The email could not be sent. Give them the password directly."
             },
+            PasswordEmailed = emailed,
             FullName = result.FullName!,
             UserName = result.UserName!,
             Role = result.Role!,
-            TemporaryPassword = result.TemporaryPassword!
+            TemporaryPassword = emailed ? string.Empty : result.TemporaryPassword!
         });
     }
 

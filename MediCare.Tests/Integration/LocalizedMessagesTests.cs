@@ -167,8 +167,8 @@ public sealed class LocalizedMessagesTests(PageWorldFixture world)
         await session.PostFormAsync("/Account/ForgotPassword", "/Account/ForgotPassword", [new("UserName", $"nobody-{Guid.NewGuid():N}@example.invalid")]);
         var html = await session.GetOkHtmlAsync("/Account/ForgotPassword");
 
-        Assert.Contains("فقد أرسلنا إليه كلمة مرور مؤقتة", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("we have sent a temporary password", html, StringComparison.Ordinal);
+        Assert.Contains("فقد أرسلنا إليه رابطًا لاختيار كلمة مرور جديدة", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("we have sent it a link", html, StringComparison.Ordinal);
     }
 
     private static Task<HttpResponseMessage> PostRegisterAsync(PageSession session, string phone, string name, string email, string password, string confirm) =>

@@ -1,5 +1,10 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using MediCare.Infrastructure.Identity;
+using MediCare.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MediCare.Tests.Integration;
 
@@ -25,9 +30,9 @@ public sealed partial class AccountRecoveryFlowTests(PageWorldFixture world)
         var temporaryPassword = WebUtility.HtmlDecode(TemporaryPasswordRegex().Match(await resetResponse.Content.ReadAsStringAsync()).Groups[1].Value);
         Assert.NotEmpty(temporaryPassword);
 
-        // This seeded patient may have no email; when one is on file the same password is mailed to it.
+        // This seeded patient has no email, so the password is shown for reception to hand over.
         var resetPage = await resetResponse.Content.ReadAsStringAsync();
-        Assert.True(resetPage.Contains("nothing was emailed", StringComparison.Ordinal) || resetPage.Contains("We also emailed it to", StringComparison.Ordinal));
+        Assert.Contains("nothing was emailed", resetPage, StringComparison.Ordinal);
 
         // The security stamp changed, so the earlier session is signed out on its next request.
         var staleSession = await sessionBeforeReset.GetAsync("/Appointments/Mine");
@@ -56,6 +61,41 @@ public sealed partial class AccountRecoveryFlowTests(PageWorldFixture world)
         var again = await PageSession.SignInAsync(world.Factory, patient.PhoneNumber, NewPassword);
         var page = await again.GetAsync("/Appointments/Mine");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reset_of_a_patient_with_a_confirmed_email_mails_the_password_and_keeps_it_off_the_screen()
+    {
+        var patient = await world.Data.CreatePatientAsync();
+        var email = $"reset-{Guid.NewGuid():N}@example.invalid";
+        using (var scope = world.Factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await users.FindByIdAsync(patient.UserId.ToString());
+            user!.Email = email;
+            user.NormalizedEmail = users.NormalizeEmail(email);
+            user.EmailConfirmed = true;
+            Assert.True((await users.UpdateAsync(user)).Succeeded);
+        }
+
+        var reception = await PageSession.SignInAsync(world.Factory, world.Receptionist.UserName, world.Receptionist.Password);
+        var confirmPath = $"/Reception/ConfirmResetPatientPassword/{patient.PatientId}";
+        await reception.GetOkHtmlAsync(confirmPath);
+        var resetResponse = await reception.PostFormAsync($"/Reception/ResetPatientPassword/{patient.PatientId}", confirmPath, []);
+        Assert.Equal(HttpStatusCode.OK, resetResponse.StatusCode);
+
+        // Reception never sees the password, so it cannot sign in as the patient and read the medical record.
+        var resetPage = await resetResponse.Content.ReadAsStringAsync();
+        Assert.DoesNotMatch(TemporaryPasswordRegex(), resetPage);
+        Assert.Contains("Emailed to", resetPage, StringComparison.Ordinal);
+        Assert.Single(world.Factory.Emails.Sent, message => message.ToAddress == email);
+
+        // The patient is also told in the app.
+        using (var scope = world.Factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<MediCareDbContext>();
+            Assert.True(await context.Notifications.AnyAsync(item => item.RecipientUserId == patient.UserId && item.Kind == "PasswordReset"));
+        }
     }
 
     [GeneratedRegex(@"Temporary password</dt>\s*<dd[^>]*><code>([^<]+)</code>")]

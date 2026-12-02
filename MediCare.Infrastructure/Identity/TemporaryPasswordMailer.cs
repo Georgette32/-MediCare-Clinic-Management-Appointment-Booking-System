@@ -10,9 +10,8 @@ public sealed record TemporaryPasswordMail(TemporaryPasswordMailStatus Status, s
 
 public interface ITemporaryPasswordMailer
 {
-    /// <summary>Emails a freshly reset temporary password to the account's address. Never throws for a mail failure.</summary>
-    Task<TemporaryPasswordMail> SendAsync(
-        Guid userId, string temporaryPassword, string siteUrl, CancellationToken cancellationToken, bool requestedByUser = false);
+    /// <summary>Emails a temporary password that reception just set to the account's address, after reception resets a password. Never throws for a mail failure.</summary>
+    Task<TemporaryPasswordMail> SendAsync(Guid userId, string temporaryPassword, string siteUrl, CancellationToken cancellationToken);
 }
 
 public sealed class TemporaryPasswordMailer(
@@ -20,8 +19,7 @@ public sealed class TemporaryPasswordMailer(
     IEmailSender sender,
     ILogger<TemporaryPasswordMailer> logger) : ITemporaryPasswordMailer
 {
-    public async Task<TemporaryPasswordMail> SendAsync(
-        Guid userId, string temporaryPassword, string siteUrl, CancellationToken cancellationToken, bool requestedByUser = false)
+    public async Task<TemporaryPasswordMail> SendAsync(Guid userId, string temporaryPassword, string siteUrl, CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null || string.IsNullOrWhiteSpace(user.Email))
@@ -33,7 +31,7 @@ public sealed class TemporaryPasswordMailer(
 
         try
         {
-            await sender.SendAsync(TemporaryPasswordEmail.Build(user.FullName, temporaryPassword, user.Email, siteUrl, requestedByUser), cancellationToken);
+            await sender.SendAsync(TemporaryPasswordEmail.Build(user.FullName, temporaryPassword, user.Email, siteUrl), cancellationToken);
             return new TemporaryPasswordMail(TemporaryPasswordMailStatus.Sent, EmailCodeRules.Mask(user.Email));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
