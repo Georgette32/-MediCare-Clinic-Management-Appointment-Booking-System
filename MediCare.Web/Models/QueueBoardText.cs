@@ -1,12 +1,16 @@
 using MediCare.Application.Services;
 using MediCare.Domain.Enums;
+using Microsoft.Extensions.Localization;
 
 namespace MediCare.Web.Models;
 
-/// <summary>Display labels for queue states. Kept out of the Razor views so the wording is defined once.</summary>
+/// <summary>
+/// Display labels for queue states. Kept out of the Razor views so the wording is defined once. The English text is also
+/// the resource key: pass a localizer to get the label in the current language.
+/// </summary>
 public static class QueueBoardText
 {
-    public static string Scheduled(ScheduledBoardState state) => state switch
+    public static string Scheduled(ScheduledBoardState state, IStringLocalizer? localizer = null) => Show(localizer, state switch
     {
         ScheduledBoardState.NotArrived => "Not arrived",
         ScheduledBoardState.GraceRunning => "Grace running",
@@ -17,9 +21,9 @@ public static class QueueBoardText
         ScheduledBoardState.Completed => "Completed",
         ScheduledBoardState.NoShow => "No-show",
         _ => state.ToString()
-    };
+    });
 
-    public static string Approval(WalkInApprovalState state) => state switch
+    public static string Approval(WalkInApprovalState state, IStringLocalizer? localizer = null) => Show(localizer, state switch
     {
         WalkInApprovalState.None => "No request",
         WalkInApprovalState.Pending => "Pending doctor decision",
@@ -28,9 +32,9 @@ public static class QueueBoardText
         WalkInApprovalState.Rejected => "Rejected",
         WalkInApprovalState.Expired => "Expired",
         _ => state.ToString()
-    };
+    });
 
-    public static string Walk(QueueEntryStatus status) => status switch
+    public static string Walk(QueueEntryStatus status, IStringLocalizer? localizer = null) => Show(localizer, status switch
     {
         QueueEntryStatus.Waiting => "Waiting",
         QueueEntryStatus.Called => "Called",
@@ -39,5 +43,7 @@ public static class QueueBoardText
         QueueEntryStatus.Cancelled => "Cancelled",
         QueueEntryStatus.NoShow => "No-show",
         _ => status.ToString()
-    };
+    });
+
+    internal static string Show(IStringLocalizer? localizer, string text) => localizer is null ? text : localizer[text].Value;
 }

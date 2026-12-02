@@ -1,22 +1,22 @@
 @model MediCare.Web.Models.DoctorSearchPageModel
 @using MediCare.Web.Models
 @{
-    ViewData["Title"] = "Find a doctor";
+    ViewData["Title"] = L["Find a doctor"].Value;
     string Initials(string name) => string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(part => char.IsLetter(part[0]) && !part.EndsWith('.') && part != "Dr").Take(2).Select(part => char.ToUpperInvariant(part[0])));
 }
 
 <div class="mc-page-head">
     <div>
-        <h1>Find a doctor</h1>
-        <p>@Model.Doctors.Count doctor@(Model.Doctors.Count == 1 ? "" : "s")@(Model.Date is DateOnly day ? $" · free times shown for {day:dddd d MMMM}" : ". Pick a day to see who has free times.")</p>
+        <h1>@L["Find a doctor"]</h1>
+        <p>@(Model.Doctors.Count == 1 ? L["{0} doctor", Model.Doctors.Count] : L["{0} doctors", Model.Doctors.Count])@(Model.Date is DateOnly day ? L[" · free times shown for {0}", day.ToString("dddd d MMMM")] : L[". Pick a day to see who has free times."])</p>
     </div>
 </div>
 
 <form method="get" asp-action="Index" class="mc-toolbar">
     <div class="mc-field-group">
-        <label class="form-label" for="specializationFilter">Specialization</label>
+        <label class="form-label" for="specializationFilter">@L["Specialization"]</label>
         <select id="specializationFilter" name="specializationId" class="form-select" data-autosubmit>
-            <option value="">All specializations</option>
+            <option value="">@L["All specializations"]</option>
             @foreach (var specialization in Model.Specializations)
             {
                 <option value="@specialization.Id" selected="@(Model.SpecializationId == specialization.Id)">@specialization.Name</option>
@@ -24,26 +24,26 @@
         </select>
     </div>
     <div class="mc-field-group">
-        <label class="form-label" for="dateFilter">Day</label>
+        <label class="form-label" for="dateFilter">@L["Day"]</label>
         <input id="dateFilter" type="date" name="date" class="form-control" value="@(Model.Date?.ToString("yyyy-MM-dd"))" data-autosubmit />
     </div>
     <div class="mc-field-group mc-grow">
-        <label class="form-label" for="nameFilter">Doctor’s name</label>
+        <label class="form-label" for="nameFilter">@L["Doctor’s name"]</label>
         <div class="mc-search-field">
             @UiIcons.Icon("search", small: true)
-            <input id="nameFilter" type="search" name="name" maxlength="200" class="form-control" value="@Model.Name" placeholder="e.g. Mariam" />
+            <input id="nameFilter" type="search" name="name" maxlength="200" class="form-control" value="@Model.Name" placeholder="@(L["e.g. Mariam"])" />
         </div>
     </div>
-    <button type="submit" class="btn btn-primary">Search</button>
+    <button type="submit" class="btn btn-primary">@L["Search"]</button>
     @if (Model.SpecializationId is not null || !string.IsNullOrWhiteSpace(Model.Name) || Model.Date is not null)
     {
-        <a class="btn btn-link" asp-action="Index">Clear</a>
+        <a class="btn btn-link" asp-action="Index">@L["Clear"]</a>
     }
 </form>
 
 @if (Model.Doctors.Count == 0)
 {
-    <p class="mc-empty">No doctors match. Try another specialization or day, or <a asp-action="Index">clear the filters</a>.</p>
+    <p class="mc-empty">@L["No doctors match. Try another specialization or day, or"] <a asp-action="Index">@L["clear the filters"]</a>.</p>
 }
 else
 {
@@ -55,31 +55,31 @@ else
                     <div class="mc-doc-mono" aria-hidden="true">@Initials(doctor.FullName)</div>
                     <div>
                         <h2>@doctor.FullName</h2>
-                        <span class="mc-sub">@doctor.Specialization · @doctor.AppointmentDurationMinutes-minute visits</span>
+                        <span class="mc-sub">@doctor.Specialization · @L["{0}-minute visits", doctor.AppointmentDurationMinutes]</span>
                     </div>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(doctor.BiographyExcerpt))
                 {
-                    <p class="mc-doc-bio">@doctor.BiographyExcerpt</p>
+                    <p class="mc-doc-bio" dir="auto">@doctor.BiographyExcerpt</p>
                 }
                 <div class="mc-doc-foot">
                     @if (Model.Date is DateOnly)
                     {
                         @if (doctor.IsHoliday)
                         {
-                            <span class="mc-badge mc-tone-slate">Away that day</span>
+                            <span class="mc-badge mc-tone-slate">@L["Away that day"]</span>
                         }
                         else if (doctor.FreeSlots == 0)
                         {
-                            <span class="mc-badge mc-tone-slate">No free times that day</span>
+                            <span class="mc-badge mc-tone-slate">@L["No free times that day"]</span>
                         }
                         else
                         {
-                            <span class="mc-badge mc-tone-teal">@doctor.FreeSlots free time@(doctor.FreeSlots == 1 ? "" : "s")</span>
+                            <span class="mc-badge mc-tone-teal">@(doctor.FreeSlots == 1 ? L["{0} free time", doctor.FreeSlots ?? 0] : L["{0} free times", doctor.FreeSlots ?? 0])</span>
                         }
                     }
                     <a class="btn btn-sm @(Model.Date is DateOnly && !doctor.IsHoliday && doctor.FreeSlots > 0 ? "btn-primary" : "btn-outline-primary")" asp-action="Details" asp-route-id="@doctor.DoctorId"
-                       asp-route-date="@(Model.Date?.ToString("yyyy-MM-dd"))">@(Model.Date is DateOnly ? "See times" : "View profile")</a>
+                       asp-route-date="@(Model.Date?.ToString("yyyy-MM-dd"))">@(Model.Date is DateOnly ? L["See times"] : L["View profile"])</a>
                 </div>
             </article>
         }

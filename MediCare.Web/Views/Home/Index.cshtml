@@ -1,7 +1,7 @@
 ﻿@using MediCare.Infrastructure.Identity
 @using MediCare.Web.Models
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = L["Home"].Value;
     var isPatient = User.IsInRole(MediCareRoles.Patient);
     var isDoctor = User.IsInRole(MediCareRoles.Doctor);
     var isReception = User.IsInRole(MediCareRoles.Receptionist);
@@ -17,52 +17,52 @@
     var tiles = new List<(string Title, string Text, string Controller, string Action, string Icon, bool Featured)>();
     if (isPatient)
     {
-        tiles.Add(("Book an appointment", "Choose a doctor and a time", "Doctors", "Index", "plus", true));
-        tiles.Add(("My appointments", "Upcoming visits and requests", "Appointments", "Mine", "cal", false));
-        tiles.Add(("Medical history", "Visits, notes and attachments", "Medical", "History", "file", false));
-        tiles.Add(("Prescriptions", "What you're taking now", "Medical", "ActivePrescriptions", "pill", false));
+        tiles.Add((L["Book an appointment"].Value, L["Choose a doctor and a time"].Value, "Doctors", "Index", "plus", true));
+        tiles.Add((L["My appointments"].Value, L["Upcoming visits and requests"].Value, "Appointments", "Mine", "cal", false));
+        tiles.Add((L["Medical history"].Value, L["Visits, notes and attachments"].Value, "Medical", "History", "file", false));
+        tiles.Add((L["Prescriptions"].Value, L["What you're taking now"].Value, "Medical", "ActivePrescriptions", "pill", false));
     }
     if (isDoctor)
     {
-        tiles.Add(("My queue", "Call and see today's patients", "Doctor", "Queue", "queue", true));
-        tiles.Add(("My schedule", "Working hours, breaks and holidays", "Doctor", "Schedule", "cal", false));
-        tiles.Add(("Extensions", "Approve or record extra hours", "Doctor", "Extensions", "clock", false));
-        tiles.Add(("My statistics", "Waits, throughput and no-shows", "Doctor", "Statistics", "chart", false));
+        tiles.Add((L["My queue"].Value, L["Call and see today's patients"].Value, "Doctor", "Queue", "queue", true));
+        tiles.Add((L["My schedule"].Value, L["Working hours, breaks and holidays"].Value, "Doctor", "Schedule", "cal", false));
+        tiles.Add((L["Extensions"].Value, L["Approve or record extra hours"].Value, "Doctor", "Extensions", "clock", false));
+        tiles.Add((L["My statistics"].Value, L["Waits, throughput and no-shows"].Value, "Doctor", "Statistics", "chart", false));
     }
     if (isReception || isAdmin)
     {
-        tiles.Add(("Queue", "Check in, register walk-ins, call next", "Reception", "Queue", "queue", !isDoctor));
-        tiles.Add(("Requests", "Confirm or reject appointment requests", "Reception", "Index", "list", false));
-        tiles.Add(("Appointments", "Book, reschedule or cancel", "Reception", "Appointments", "cal", false));
-        tiles.Add(("Patients", "Find or create a patient account", "Reception", "Patients", "users", false));
-        tiles.Add(("Disruptions", "When a doctor has to leave early", "Reception", "Disruptions", "alert", false));
-        tiles.Add(("Live board", "Every doctor's queue right now", "Analytics", "Live", "gauge", false));
+        tiles.Add((L["Queue"].Value, L["Check in, register walk-ins, call next"].Value, "Reception", "Queue", "queue", !isDoctor));
+        tiles.Add((L["Requests"].Value, L["Confirm or reject appointment requests"].Value, "Reception", "Index", "list", false));
+        tiles.Add((L["Appointments"].Value, L["Book, reschedule or cancel"].Value, "Reception", "Appointments", "cal", false));
+        tiles.Add((L["Patients"].Value, L["Find or create a patient account"].Value, "Reception", "Patients", "users", false));
+        tiles.Add((L["Disruptions"].Value, L["When a doctor has to leave early"].Value, "Reception", "Disruptions", "alert", false));
+        tiles.Add((L["Live board"].Value, L["Every doctor's queue right now"].Value, "Analytics", "Live", "gauge", false));
     }
     if (isAdmin)
     {
-        tiles.Add(("Staff", "Create and manage staff accounts", "Admin", "Staff", "users", false));
-        tiles.Add(("Doctor schedules", "Weekly hours for every doctor", "Admin", "DoctorSchedule", "cal", false));
-        tiles.Add(("Analytics", "Queue performance over time", "Analytics", "Index", "chart", false));
-        tiles.Add(("Settings", "Clinic-wide rules", "Admin", "Settings", "settings", false));
+        tiles.Add((L["Staff"].Value, L["Create and manage staff accounts"].Value, "Admin", "Staff", "users", false));
+        tiles.Add((L["Doctor schedules"].Value, L["Weekly hours for every doctor"].Value, "Admin", "DoctorSchedule", "cal", false));
+        tiles.Add((L["Analytics"].Value, L["Queue performance over time"].Value, "Analytics", "Index", "chart", false));
+        tiles.Add((L["Settings"].Value, L["Clinic-wide rules"].Value, "Admin", "Settings", "settings", false));
     }
     var intro = isPatient
-        ? "Book a visit, follow your appointments and keep your prescriptions in one place."
+        ? L["Book a visit, follow your appointments and keep your prescriptions in one place."].Value
         : isDoctor
-            ? "Your queue, schedule and statistics for today are one click away."
+            ? L["Your queue, schedule and statistics for today are one click away."].Value
             : isAdmin
-                ? "Run the clinic: staff, schedules, settings and how the queues are performing."
-                : "Keep today's queues moving: check patients in, approve requests and call the next patient.";
+                ? L["Run the clinic: staff, schedules, settings and how the queues are performing."].Value
+                : L["Keep today's queues moving: check patients in, approve requests and call the next patient."].Value;
 }
 
 @if (User.Identity?.IsAuthenticated != true)
 {
     <section class="mc-hero">
         <div>
-            <h1>Care that runs on time.</h1>
-            <p>Find a doctor, request an appointment and follow your place in the queue from your phone. Your visits and prescriptions stay in one place.</p>
+            <h1>@L["Care that runs on time."]</h1>
+            <p>@L["Find a doctor, request an appointment and follow your place in the queue from your phone. Your visits and prescriptions stay in one place."]</p>
             <div class="d-flex flex-wrap gap-2 mc-cta-swap">
-                <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Create a patient account</a>
-                <a class="btn btn-outline-secondary btn-lg" asp-controller="Account" asp-action="Login">Sign in</a>
+                <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">@L["Create a patient account"]</a>
+                <a class="btn btn-outline-secondary btn-lg" asp-controller="Account" asp-action="Login">@L["Sign in"]</a>
             </div>
         </div>
         <img class="mc-hero-art is-light" src="~/img/stethoscope-heart-mesh.svg" alt="" />
@@ -71,18 +71,18 @@
     <div class="mc-steps">
         <div class="mc-panel mc-step">
             <span class="mc-chip mc-chip-teal">@UiIcons.Icon("search")</span>
-            <h2>Find your doctor</h2>
-            <p>Search by specialization or name and see the next free day.</p>
+            <h2>@L["Find your doctor"]</h2>
+            <p>@L["Search by specialization or name and see the next free day."]</p>
         </div>
         <div class="mc-panel mc-step">
             <span class="mc-chip mc-chip-teal">@UiIcons.Icon("cal")</span>
-            <h2>Request a time</h2>
-            <p>Reception confirms your request, and you get a notification.</p>
+            <h2>@L["Request a time"]</h2>
+            <p>@L["Reception confirms your request, and you get a notification."]</p>
         </div>
         <div class="mc-panel mc-step">
             <span class="mc-chip mc-chip-teal">@UiIcons.Icon("queue")</span>
-            <h2>Check in and wait less</h2>
-            <p>Check in at reception and you're called in appointment order.</p>
+            <h2>@L["Check in and wait less"]</h2>
+            <p>@L["Check in at reception and you're called in appointment order."]</p>
         </div>
     </div>
 }
@@ -90,7 +90,7 @@ else
 {
     <section class="mc-welcome">
         <div class="mc-welcome-text">
-            <h1>Welcome back@(greetName.Length == 0 ? "" : $", {greetName}")</h1>
+            <h1>@(greetName.Length == 0 ? L["Welcome back"].Value : L["Welcome back, {0}", greetName].Value)</h1>
             @if (now is null)
             {
                 <p>@intro</p>
@@ -108,16 +108,16 @@ else
         {
             <a class="mc-tile@(tile.Featured ? " mc-tile-featured" : string.Empty)" asp-controller="@tile.Controller" asp-action="@tile.Action">
                 <span class="mc-chip @(tile.Featured ? "mc-chip-on" : "mc-chip-teal")">@UiIcons.Icon(tile.Icon)</span><b>@tile.Title</b><span>@tile.Text</span>
-                @if (tile.Title == "Requests" && pendingRequests > 0)
+                @if (tile.Title == L["Requests"].Value && pendingRequests > 0)
                 {
-                    <i class="mc-tile-badge">@pendingRequests<span class="visually-hidden"> waiting</span></i>
+                    <i class="mc-tile-badge">@pendingRequests<span class="visually-hidden"> @L["Waiting"].Value.ToLowerInvariant()</span></i>
                 }
             </a>
         }
         @if (!isPatient)
         {
             <a class="mc-tile" asp-controller="Doctors" asp-action="Index">
-                <span class="mc-chip mc-chip-teal">@UiIcons.Icon("search")</span><b>Find a doctor</b><span>By specialization, name or day</span>
+                <span class="mc-chip mc-chip-teal">@UiIcons.Icon("search")</span><b>@L["Find a doctor"]</b><span>@L["By specialization, name or day"]</span>
             </a>
         }
     </div>

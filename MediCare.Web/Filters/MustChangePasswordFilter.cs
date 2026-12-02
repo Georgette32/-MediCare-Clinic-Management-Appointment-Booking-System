@@ -7,7 +7,8 @@ public static class MustChangePasswordPolicy
     public static bool ShouldRedirect(bool mustChangePassword, PathString path) =>
         mustChangePassword && !IsStaticAsset(path) &&
         !path.Equals("/Account/ChangePassword", StringComparison.OrdinalIgnoreCase) &&
-        !path.Equals("/Account/Logout", StringComparison.OrdinalIgnoreCase);
+        !path.Equals("/Account/Logout", StringComparison.OrdinalIgnoreCase) &&
+        !path.Equals("/Language/Set", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsStaticAsset(PathString path) =>
         path.StartsWithSegments("/css", StringComparison.OrdinalIgnoreCase) ||

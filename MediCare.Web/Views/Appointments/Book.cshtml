@@ -1,12 +1,12 @@
 @model MediCare.Web.Models.BookingConfirmationModel
 @{
-    ViewData["Title"] = "Confirm booking";
+    ViewData["Title"] = L["Confirm booking"].Value;
     var dateText = Model.Date.ToString("yyyy-MM-dd");
-    var timeText = Model.Time.ToString(Clock.Format, Clock.Culture);
+    var timeText = Model.Time.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 }
 
-<p class="mb-2"><a asp-controller="Doctors" asp-action="Details" asp-route-id="@Model.Profile.DoctorId" asp-route-date="@dateText">&larr; Back to @Model.Profile.FullName</a></p>
-<h1 class="h3 mb-3">Confirm your booking request</h1>
+<p class="mb-2"><a asp-controller="Doctors" asp-action="Details" asp-route-id="@Model.Profile.DoctorId" asp-route-date="@dateText"><span class="mc-flip-rtl" aria-hidden="true">&larr;</span> @L["Back to {0}", Model.Profile.FullName]</a></p>
+<h1 class="h3 mb-3">@L["Confirm your booking request"]</h1>
 
 @if (!string.IsNullOrWhiteSpace(Model.Error))
 {
@@ -14,14 +14,14 @@
 }
 
 <dl class="row mb-4">
-    <dt class="col-sm-3">Doctor</dt>
+    <dt class="col-sm-3">@L["Doctor"]</dt>
     <dd class="col-sm-9">@Model.Profile.FullName</dd>
-    <dt class="col-sm-3">Specialization</dt>
+    <dt class="col-sm-3">@L["Specialization"]</dt>
     <dd class="col-sm-9">@Model.Profile.Specialization</dd>
-    <dt class="col-sm-3">Date</dt>
+    <dt class="col-sm-3">@L["Date"]</dt>
     <dd class="col-sm-9">@Model.Date.ToString("D")</dd>
-    <dt class="col-sm-3">Time</dt>
-    <dd class="col-sm-9">@Model.Time.ToString(Clock.Format, Clock.Culture) &ndash; @Model.EndTime.ToString(Clock.Format, Clock.Culture) (@Model.Profile.AppointmentDurationOnDateMinutes minutes)</dd>
+    <dt class="col-sm-3">@L["Time"]</dt>
+    <dd class="col-sm-9">@Model.Time.ToString(Clock.Format, Clock.Culture) &ndash; @Model.EndTime.ToString(Clock.Format, Clock.Culture) (@L["{0} minutes", Model.Profile.AppointmentDurationOnDateMinutes])</dd>
 </dl>
 
 @if (Model.IsSlotFree)
@@ -30,18 +30,18 @@
         <input type="hidden" name="DoctorId" value="@Model.Profile.DoctorId" />
         <input type="hidden" name="Date" value="@dateText" />
         <input type="hidden" name="Time" value="@timeText" />
-        <button type="submit" class="btn btn-primary">Send booking request</button>
+        <button type="submit" class="btn btn-primary">@L["Send booking request"]</button>
     </form>
-    <p class="text-secondary small">The request stays pending until Reception confirms it.</p>
+    <p class="text-secondary small">@L["The request stays pending until Reception confirms it."]</p>
 }
 else
 {
-    <p class="text-secondary">This time is not available for booking.</p>
+    <p class="text-secondary">@L["This time is not available for booking."]</p>
 }
 
 @if (Model.Alternatives.Count > 0)
 {
-    <h2 class="h5 mt-4">Other free times on @Model.Date.ToString("D")</h2>
+    <h2 class="h5 mt-4">@L["Other free times on {0}", Model.Date.ToString("D")]</h2>
     <div class="d-flex flex-wrap gap-2">
         @foreach (var slot in Model.Alternatives)
         {

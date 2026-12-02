@@ -17,7 +17,8 @@ public static class EmailVerificationPolicy
         "/Account/ResendCode",
         "/Account/ChangeEmail",
         "/Account/Logout",
-        "/Theme/Set"
+        "/Theme/Set",
+        "/Language/Set"
     ];
 
     public static bool ShouldRedirect(bool requiresVerification, bool emailConfirmed, PathString path) =>

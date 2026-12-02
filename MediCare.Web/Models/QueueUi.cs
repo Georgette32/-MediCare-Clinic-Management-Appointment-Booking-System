@@ -3,6 +3,7 @@ using System.Net;
 using MediCare.Application.Services;
 using MediCare.Domain.Enums;
 using Microsoft.AspNetCore.Html;
+using Microsoft.Extensions.Localization;
 
 namespace MediCare.Web.Models;
 
@@ -14,61 +15,61 @@ public static class QueueUi
 {
     private enum Glyph { Ring, Half, Dot, Tick, Cross, Dash }
 
-    public static IHtmlContent Badge(ScheduledBoardState state) => state switch
+    public static IHtmlContent Badge(ScheduledBoardState state, IStringLocalizer? localizer = null) => state switch
     {
-        ScheduledBoardState.NotArrived => Render("slate", Glyph.Ring, QueueBoardText.Scheduled(state)),
-        ScheduledBoardState.GraceRunning => Render("amber", Glyph.Half, QueueBoardText.Scheduled(state)),
-        ScheduledBoardState.GraceExpired => Render("vermilion", Glyph.Cross, "Grace expired"),
-        ScheduledBoardState.Waiting => Render("slate", Glyph.Ring, QueueBoardText.Scheduled(state)),
-        ScheduledBoardState.Called => Render("amber", Glyph.Dot, QueueBoardText.Scheduled(state)),
-        ScheduledBoardState.InConsultation => Render("teal", Glyph.Half, QueueBoardText.Scheduled(state)),
-        ScheduledBoardState.Completed => Render("cobalt", Glyph.Tick, QueueBoardText.Scheduled(state)),
-        ScheduledBoardState.NoShow => Render("vermilion", Glyph.Cross, QueueBoardText.Scheduled(state)),
-        _ => Render("slate", Glyph.Ring, QueueBoardText.Scheduled(state))
+        ScheduledBoardState.NotArrived => Render("slate", Glyph.Ring, QueueBoardText.Scheduled(state), localizer),
+        ScheduledBoardState.GraceRunning => Render("amber", Glyph.Half, QueueBoardText.Scheduled(state), localizer),
+        ScheduledBoardState.GraceExpired => Render("vermilion", Glyph.Cross, "Grace expired", localizer),
+        ScheduledBoardState.Waiting => Render("slate", Glyph.Ring, QueueBoardText.Scheduled(state), localizer),
+        ScheduledBoardState.Called => Render("amber", Glyph.Dot, QueueBoardText.Scheduled(state), localizer),
+        ScheduledBoardState.InConsultation => Render("teal", Glyph.Half, QueueBoardText.Scheduled(state), localizer),
+        ScheduledBoardState.Completed => Render("cobalt", Glyph.Tick, QueueBoardText.Scheduled(state), localizer),
+        ScheduledBoardState.NoShow => Render("vermilion", Glyph.Cross, QueueBoardText.Scheduled(state), localizer),
+        _ => Render("slate", Glyph.Ring, QueueBoardText.Scheduled(state), localizer)
     };
 
-    public static IHtmlContent Badge(QueueEntryStatus status) => status switch
+    public static IHtmlContent Badge(QueueEntryStatus status, IStringLocalizer? localizer = null) => status switch
     {
-        QueueEntryStatus.Waiting => Render("slate", Glyph.Ring, QueueBoardText.Walk(status)),
-        QueueEntryStatus.Called => Render("amber", Glyph.Dot, QueueBoardText.Walk(status)),
-        QueueEntryStatus.InConsultation => Render("teal", Glyph.Half, QueueBoardText.Walk(status)),
-        QueueEntryStatus.Completed => Render("cobalt", Glyph.Tick, QueueBoardText.Walk(status)),
-        QueueEntryStatus.NoShow => Render("vermilion", Glyph.Cross, QueueBoardText.Walk(status)),
-        _ => Render("slate", Glyph.Dash, QueueBoardText.Walk(status))
+        QueueEntryStatus.Waiting => Render("slate", Glyph.Ring, QueueBoardText.Walk(status), localizer),
+        QueueEntryStatus.Called => Render("amber", Glyph.Dot, QueueBoardText.Walk(status), localizer),
+        QueueEntryStatus.InConsultation => Render("teal", Glyph.Half, QueueBoardText.Walk(status), localizer),
+        QueueEntryStatus.Completed => Render("cobalt", Glyph.Tick, QueueBoardText.Walk(status), localizer),
+        QueueEntryStatus.NoShow => Render("vermilion", Glyph.Cross, QueueBoardText.Walk(status), localizer),
+        _ => Render("slate", Glyph.Dash, QueueBoardText.Walk(status), localizer)
     };
 
     /// <summary>The walk-in's admission approval, worded for Reception.</summary>
-    public static IHtmlContent Badge(WalkInApprovalState state) => state switch
+    public static IHtmlContent Badge(WalkInApprovalState state, IStringLocalizer? localizer = null) => state switch
     {
-        WalkInApprovalState.Pending => Render("amber", Glyph.Half, "Waiting for the doctor"),
-        WalkInApprovalState.Approved => Render("teal", Glyph.Tick, "Doctor approved"),
-        WalkInApprovalState.Rejected => Render("vermilion", Glyph.Cross, "Doctor said not yet"),
-        WalkInApprovalState.Expired => Render("slate", Glyph.Dash, "Approval request expired"),
-        WalkInApprovalState.Used => Render("slate", Glyph.Dash, "Approval used"),
-        _ => Render("slate", Glyph.Ring, "Needs the doctor's approval")
+        WalkInApprovalState.Pending => Render("amber", Glyph.Half, "Waiting for the doctor", localizer),
+        WalkInApprovalState.Approved => Render("teal", Glyph.Tick, "Doctor approved", localizer),
+        WalkInApprovalState.Rejected => Render("vermilion", Glyph.Cross, "Doctor said not yet", localizer),
+        WalkInApprovalState.Expired => Render("slate", Glyph.Dash, "Approval request expired", localizer),
+        WalkInApprovalState.Used => Render("slate", Glyph.Dash, "Approval used", localizer),
+        _ => Render("slate", Glyph.Ring, "Needs the doctor's approval", localizer)
     };
 
     /// <summary>An appointment's status in the product's words, with a glyph so it never depends on colour alone.</summary>
-    public static IHtmlContent Badge(AppointmentStatus status) => status switch
+    public static IHtmlContent Badge(AppointmentStatus status, IStringLocalizer? localizer = null) => status switch
     {
-        AppointmentStatus.Pending => Render("amber", Glyph.Half, "Waiting for confirmation"),
-        AppointmentStatus.Confirmed => Render("teal", Glyph.Tick, "Confirmed"),
-        AppointmentStatus.Completed => Render("cobalt", Glyph.Tick, "Completed"),
-        AppointmentStatus.NoShow => Render("vermilion", Glyph.Cross, "No-show"),
-        AppointmentStatus.Rejected => Render("vermilion", Glyph.Cross, "Rejected"),
-        AppointmentStatus.Cancelled => Render("slate", Glyph.Dash, "Cancelled"),
-        AppointmentStatus.Rescheduled => Render("slate", Glyph.Dash, "Moved to a new time"),
-        _ => Render("slate", Glyph.Ring, status.ToString())
+        AppointmentStatus.Pending => Render("amber", Glyph.Half, "Waiting for confirmation", localizer),
+        AppointmentStatus.Confirmed => Render("teal", Glyph.Tick, "Confirmed", localizer),
+        AppointmentStatus.Completed => Render("cobalt", Glyph.Tick, "Completed", localizer),
+        AppointmentStatus.NoShow => Render("vermilion", Glyph.Cross, "No-show", localizer),
+        AppointmentStatus.Rejected => Render("vermilion", Glyph.Cross, "Rejected", localizer),
+        AppointmentStatus.Cancelled => Render("slate", Glyph.Dash, "Cancelled", localizer),
+        AppointmentStatus.Rescheduled => Render("slate", Glyph.Dash, "Moved to a new time", localizer),
+        _ => Render("slate", Glyph.Ring, status.ToString(), localizer)
     };
 
     /// <summary>Short label for filter chips.</summary>
-    public static string Label(AppointmentStatus status) => status switch
+    public static string Label(AppointmentStatus status, IStringLocalizer? localizer = null) => QueueBoardText.Show(localizer, status switch
     {
         AppointmentStatus.Pending => "Waiting for confirmation",
         AppointmentStatus.NoShow => "No-show",
         AppointmentStatus.Rescheduled => "Moved",
         _ => status.ToString()
-    };
+    });
 
     /// <summary>Walk-ins keep their real queue number (W-07). Scheduled patients are known by their appointment time.</summary>
     public static string WalkInNumber(long sequence) => "W-" + sequence.ToString("00", CultureInfo.InvariantCulture);
@@ -106,7 +107,7 @@ public static class QueueUi
             $"<div class=\"mc-grace-mid\"><b style=\"font-size:{F(size * 0.32)}px\">{left}</b><span>min</span></div></div></div>");
     }
 
-    private static IHtmlContent Render(string tone, Glyph glyph, string label)
+    private static IHtmlContent Render(string tone, Glyph glyph, string label, IStringLocalizer? localizer)
     {
         var shape = glyph switch
         {
@@ -117,6 +118,6 @@ public static class QueueUi
             Glyph.Cross => "<path d=\"M2.5 2.5l7 7M9.5 2.5l-7 7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>",
             _ => "<path d=\"M2.5 6h7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>"
         };
-        return new HtmlString($"<span class=\"mc-badge mc-tone-{tone}\"><svg viewBox=\"0 0 12 12\" aria-hidden=\"true\">{shape}</svg>{WebUtility.HtmlEncode(label)}</span>");
+        return new HtmlString($"<span class=\"mc-badge mc-tone-{tone}\"><svg viewBox=\"0 0 12 12\" aria-hidden=\"true\">{shape}</svg>{WebUtility.HtmlEncode(QueueBoardText.Show(localizer, label))}</span>");
     }
 }

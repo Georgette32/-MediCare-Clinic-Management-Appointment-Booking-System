@@ -9,6 +9,7 @@ using MediCare.Web.Models;
 using MediCare.Web.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Localization;
 
 namespace MediCare.Web.Controllers;
 
@@ -25,7 +26,8 @@ public sealed class AccountController(
     IPasswordResetService passwordReset,
     ITemporaryPasswordMailer temporaryPasswordMailer,
     Microsoft.Extensions.Caching.Memory.IMemoryCache memoryCache,
-    ILogger<AccountController> logger) : Controller
+    ILogger<AccountController> logger,
+    IStringLocalizer<SharedResource> localizer) : Controller
 {
     /// <summary>Minimum gap between two "Forgot password" resets of the same account, so it cannot be used to flood an inbox or keep an account locked out.</summary>
     private static readonly TimeSpan ForgotPasswordCooldown = TimeSpan.FromMinutes(10);
@@ -117,7 +119,7 @@ public sealed class AccountController(
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)
-                ModelState.AddModelError(string.Empty, error);
+                ModelState.AddModelError(string.Empty, localizer[error].Value);
             return View(model);
         }
 
@@ -215,7 +217,7 @@ public sealed class AccountController(
         var (status, message) = sent.Status switch
         {
             EmailCodeSendStatus.Sent => ("sent", "A new code is on its way."),
-            EmailCodeSendStatus.CoolingDown => ("cooldown", $"Wait {sent.CooldownSeconds} seconds before asking for another code."),
+            EmailCodeSendStatus.CoolingDown => ("cooldown", localizer["Wait {0} seconds before asking for another code.", sent.CooldownSeconds].Value),
             EmailCodeSendStatus.NotPending => ("ok", null),
             _ => ("failed", "We couldn't send the email just now. Try again in a moment.")
         };
@@ -225,7 +227,7 @@ public sealed class AccountController(
                 TempData["VerifyMessage"] = message;
             return RedirectToAction(nameof(VerifyEmail));
         }
-        return Json(State(user, status, message));
+        return Json(State(user, status, Translate(message)));
     }
 
     [Authorize]
@@ -249,12 +251,15 @@ public sealed class AccountController(
             TempData["VerifyMessage"] = message;
             return RedirectToAction(nameof(VerifyEmail));
         }
-        return Json(State(user, changed.Succeeded ? "changed" : "error", message));
+        return Json(State(user, changed.Succeeded ? "changed" : "error", Translate(message)));
     }
 
     private bool IsFetch => string.Equals(Request.Headers["X-Requested-With"], "fetch", StringComparison.Ordinal);
 
     private string SiteUrl => PublicSiteUrl.Resolve(configuration, Request);
+
+    /// <summary>Messages for the page script are translated here (the page itself translates TempData text when it shows it). Text with no entry stays English.</summary>
+    private string? Translate(string? message) => string.IsNullOrEmpty(message) ? message : localizer[message].Value;
 
     private object State(ApplicationUser user, string status, string? message)
     {
@@ -271,11 +276,11 @@ public sealed class AccountController(
         };
     }
 
-    private static string VerifyMessage(EmailCodeCheck result) => result.Status switch
+    private string VerifyMessage(EmailCodeCheck result) => result.Status switch
     {
-        EmailCodeCheckStatus.Wrong => $"That code doesn't match. {result.TriesLeft} {(result.TriesLeft == 1 ? "try" : "tries")} left.",
-        EmailCodeCheckStatus.Expired => "This code has expired. Send a new one to continue.",
-        EmailCodeCheckStatus.Locked => "Too many wrong tries. Send a new code to continue.",
+        EmailCodeCheckStatus.Wrong => localizer[result.TriesLeft == 1 ? "That code doesn't match. {0} try left." : "That code doesn't match. {0} tries left.", result.TriesLeft].Value,
+        EmailCodeCheckStatus.Expired => localizer["This code has expired. Send a new one to continue."].Value,
+        EmailCodeCheckStatus.Locked => localizer["Too many wrong tries. Send a new code to continue."].Value,
         _ => string.Empty
     };
 
@@ -286,12 +291,12 @@ public sealed class AccountController(
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         // Field-level checks first, so a typo gets a message about that field instead of "incorrect password".
-        if (InputChecks.LoginUserNameProblem(model.UserName) is string userNameProblem)
+        if (InputChecks.LoginUserNameProblem(model.UserName, localizer) is string userNameProblem)
         {
             ModelState.Remove(nameof(LoginViewModel.UserName));
             ModelState.AddModelError(nameof(LoginViewModel.UserName), userNameProblem);
         }
-        if (InputChecks.LoginPasswordProblem(model.Password) is string passwordProblem)
+        if (InputChecks.LoginPasswordProblem(model.Password, localizer) is string passwordProblem)
         {
             ModelState.Remove(nameof(LoginViewModel.Password));
             ModelState.AddModelError(nameof(LoginViewModel.Password), passwordProblem);
@@ -313,7 +318,7 @@ public sealed class AccountController(
 
         // One message for a wrong password, an unknown account, a deactivated account and a lockout, so the page never
         // reveals which accounts exist; it still says what to check.
-        ModelState.AddModelError(string.Empty, LoginFailureMessage(model.UserName));
+        ModelState.AddModelError(string.Empty, localizer[LoginFailureMessage(model.UserName)].Value);
         return View(model);
     }
 
@@ -327,7 +332,7 @@ public sealed class AccountController(
     [EnableRateLimiting(RateLimitPolicies.Otp)]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model, CancellationToken cancellationToken)
     {
-        if (InputChecks.LoginUserNameProblem(model.UserName) is string problem)
+        if (InputChecks.LoginUserNameProblem(model.UserName, localizer) is string problem)
         {
             ModelState.Remove(nameof(ForgotPasswordViewModel.UserName));
             ModelState.AddModelError(nameof(ForgotPasswordViewModel.UserName), problem);
@@ -410,7 +415,7 @@ public sealed class AccountController(
         {
             user.MustChangePassword = previousMustChangePassword;
             foreach (var error in changed.Errors)
-                ModelState.AddModelError(string.Empty, error.Description);
+                ModelState.AddModelError(string.Empty, localizer[error.Description].Value);
             return View(model);
         }
 

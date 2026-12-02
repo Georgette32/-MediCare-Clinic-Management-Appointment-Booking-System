@@ -45,10 +45,10 @@
     arc.style.strokeDashoffset = C * (1 - Math.min(left, lifetime) / lifetime);
     timer.classList.toggle("is-late", left > 0 && left <= 60);
     timer.classList.toggle("is-out", left <= 0);
-    $("mc-otp-timer-label").textContent = left > 0 ? "Code expires in" : "Code expired";
+    $("mc-otp-timer-label").textContent = left > 0 ? mcT("Code expires in") : mcT("Code expired");
     const wait = cooldownLeft();
     resend.disabled = wait > 0;
-    resend.innerHTML = wait > 0 ? `Resend in <span>${fmt(wait)}</span>` : (live() ? "Resend code" : "Send a new code");
+    resend.innerHTML = wait > 0 ? mcT("Resend in {0}", `<span>${fmt(wait)}</span>`) : (live() ? mcT("Resend code") : mcT("Send a new code"));
     if (busy !== "done" && busy !== "checking")
       boxes.forEach(b => { b.disabled = !live(); });
   }
@@ -61,7 +61,7 @@
       render();
       if (wasLive && !live() && secondsLeft() === 0) {
         boxes.forEach(b => { b.value = ""; b.classList.remove("is-filled"); });
-        say("This code has expired. Send a new one to continue.");
+        say(mcT("This code has expired. Send a new one to continue."));
       }
       wasLive = live();
     }, 1000);
@@ -89,7 +89,7 @@
         body: new URLSearchParams(data),
         credentials: "same-origin"
       });
-      if (response.status === 429) return { status: "throttled", message: "Too many attempts. Please wait a minute and try again." };
+      if (response.status === 429) return { status: "throttled", message: mcT("Too many attempts. Please wait a minute and try again.") };
       if (!(response.headers.get("content-type") || "").includes("application/json")) {
         // Signed out elsewhere, or the session ended: let the server decide where this page belongs now.
         location.reload();
@@ -97,7 +97,7 @@
       }
       return await response.json();
     } catch {
-      return { status: "offline", message: "No connection. Check your internet and try again." };
+      return { status: "offline", message: mcT("No connection. Check your internet and try again.") };
     }
   }
 
@@ -133,9 +133,9 @@
     if (e.submitter && e.submitter.id !== "mc-otp-go") return;
     e.preventDefault();
     if (busy) return;
-    if (!live()) { say(secondsLeft() === 0 ? "This code has expired. Send a new one to continue." : "Send a new code to continue."); return; }
+    if (!live()) { say(secondsLeft() === 0 ? mcT("This code has expired. Send a new one to continue.") : mcT("Send a new code to continue.")); return; }
     if (code().length === 6) verify();
-    else { say("Enter all 6 digits."); boxes[code().length].focus(); }
+    else { say(mcT("Enter all 6 digits.")); boxes[code().length].focus(); }
   });
 
   async function verify() {
@@ -149,7 +149,7 @@
     if (result.status === "reload") return;
     if (result.status === "wrong") { tries = result.triesLeft; return fail(result.message); }
     if (result.status === "expired" || result.status === "locked") { apply(result); return fail(result.message); }
-    busy = null; render(); say(result.message || "Something went wrong. Try again."); boxes[0].focus();
+    busy = null; render(); say(result.message || mcT("Something went wrong. Try again.")); boxes[0].focus();
   }
 
   async function fail(text) {
@@ -184,10 +184,10 @@
     otp.classList.add("is-done");
     burst();
     $("mc-otp-addr").classList.add("is-gone");
-    swapHead("Email confirmed", `Welcome to MediCare, ${form.dataset.name || "there"}. Your account is ready.`);
+    swapHead(mcT("Email confirmed"), mcT("Welcome to MediCare, {0}. Your account is ready.", form.dataset.name || mcT("there")));
     await sleep(500);
     $("mc-otp-go").classList.add("is-success");
-    $("mc-otp-go-text").textContent = "Opening MediCare…";
+    $("mc-otp-go-text").textContent = mcT("Opening MediCare…");
     await sleep(1450);
     location.assign(redirect);
   }

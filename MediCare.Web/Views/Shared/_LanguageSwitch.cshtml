@@ -1,0 +1,14 @@
+@model string
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var options = new[] { (LanguagePreference.English, "EN", "English"), (LanguagePreference.Arabic, "ع", "العربية") };
+    var selected = Array.FindIndex(options, option => option.Item1 == Model);
+}
+@* Same sliding-thumb idea as the theme switch (--mc-lang-i). It posts normally: a language change needs a full reload, so site.js leaves it alone. *@
+<form class="mc-lang" method="post" asp-controller="Language" asp-action="Set" role="group" aria-label="@L["Language"]" style="--mc-lang-i: @Math.Max(selected, 0)">
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    @foreach (var (value, text, title) in options)
+    {
+        <button type="submit" name="language" value="@value" lang="@value" class="mc-lang-btn" aria-pressed="@(Model == value ? "true" : "false")" title="@title">@text</button>
+    }
+</form>

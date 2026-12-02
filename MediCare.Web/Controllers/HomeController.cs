@@ -5,6 +5,7 @@ using MediCare.Application.Services;
 using MediCare.Domain.Enums;
 using MediCare.Infrastructure.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using MediCare.Web.Models;
 
 namespace MediCare.Web.Controllers;
@@ -17,6 +18,7 @@ public class HomeController : Controller
         [FromServices] IAppointmentQueryService queries,
         [FromServices] IQueueBoardService queueBoards,
         [FromServices] IClinicClock clock,
+        [FromServices] IStringLocalizer<SharedResource> localizer,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -28,9 +30,18 @@ public class HomeController : Controller
             {
                 var board = await queries.GetPatientBoardAsync(patientId, cancellationToken);
                 var next = board.Upcoming.FirstOrDefault(row => row.Record.Status is AppointmentStatus.Confirmed or AppointmentStatus.Pending)?.Record;
-                ViewBag.Now = next is null
-                    ? "You have no upcoming visits."
-                    : $"Next visit: {next.Date:dddd d MMMM} at {next.StartTime.ToString(Clock.Format, Clock.Culture)} with {next.DoctorName}{(next.Status == AppointmentStatus.Pending ? ", waiting for confirmation" : "")}.";
+                if (next is null)
+                {
+                    ViewBag.Now = localizer["You have no upcoming visits."].Value;
+                }
+                else
+                {
+                    var day = next.Date.ToString("dddd d MMMM", Clock.Culture);
+                    var time = next.StartTime.ToString(Clock.Format, Clock.Culture);
+                    ViewBag.Now = next.Status == AppointmentStatus.Pending
+                        ? localizer["Next visit: {0} at {1} with {2}, waiting for confirmation.", day, time, next.DoctorName].Value
+                        : localizer["Next visit: {0} at {1} with {2}.", day, time, next.DoctorName].Value;
+                }
             }
         }
         else if (User.IsInRole(MediCareRoles.Doctor))
@@ -41,7 +52,7 @@ public class HomeController : Controller
                 var waiting = board.Scheduled.Count(item => item.State == ScheduledBoardState.Waiting)
                     + board.WalkIns.Count(item => item.Status == QueueEntryStatus.Waiting);
                 var toArrive = board.Scheduled.Count(item => item.State == ScheduledBoardState.NotArrived);
-                ViewBag.Now = $"{waiting} waiting now, {toArrive} still to arrive today.";
+                ViewBag.Now = localizer["{0} waiting now, {1} still to arrive today.", waiting, toArrive].Value;
             }
             catch (UnauthorizedAccessException)
             {
@@ -53,8 +64,10 @@ public class HomeController : Controller
             var pending = (await appointments.GetPendingAsync(cancellationToken)).Count;
             ViewBag.PendingRequests = pending;
             ViewBag.Now = pending == 0
-                ? "No appointment requests are waiting."
-                : $"{pending} appointment request{(pending == 1 ? " is" : "s are")} waiting for an answer.";
+                ? localizer["No appointment requests are waiting."].Value
+                : pending == 1
+                    ? localizer["{0} appointment request is waiting for an answer.", pending].Value
+                    : localizer["{0} appointment requests are waiting for an answer.", pending].Value;
         }
 
         return View();

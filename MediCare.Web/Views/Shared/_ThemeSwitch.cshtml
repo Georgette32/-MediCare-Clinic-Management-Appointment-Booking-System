@@ -6,14 +6,14 @@
     var selected = Array.FindIndex(options, option => option.Item1 == Model);
 }
 @* The sliding thumb sits under the selected button (--mc-theme-i); site.js switches the theme in place with a reveal. *@
-<form class="mc-theme" method="post" asp-controller="Theme" asp-action="Set" role="group" aria-label="Colour theme" style="--mc-theme-i: @Math.Max(selected, 0)">
+<form class="mc-theme" method="post" asp-controller="Theme" asp-action="Set" role="group" aria-label="@L["Colour theme"]" style="--mc-theme-i: @Math.Max(selected, 0)">
     <input type="hidden" name="returnUrl" value="@returnUrl" />
     @foreach (var (value, icon) in options)
     {
-        var label = ThemePreference.Label(value);
+        var label = L[$"{ThemePreference.Label(value)} theme"].Value;
         <button type="submit" name="theme" value="@value" class="mc-theme-btn" aria-pressed="@(Model == value ? "true" : "false")"
-                title="@label theme">
-            @UiIcons.Icon(icon, small: true)<span class="visually-hidden">@label theme</span>
+                title="@label">
+            @UiIcons.Icon(icon, small: true)<span class="visually-hidden">@label</span>
         </button>
     }
 </form>

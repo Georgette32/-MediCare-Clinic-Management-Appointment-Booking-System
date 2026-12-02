@@ -3,6 +3,7 @@ using MediCare.Web.Models;
 
 namespace MediCare.Tests;
 
+[UseEnglishCulture]
 public sealed class DoctorCalendarTests
 {
     // Thursday 26 November 2026.

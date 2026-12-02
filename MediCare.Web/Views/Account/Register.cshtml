@@ -1,7 +1,7 @@
 @model MediCare.Web.Models.PatientRegistrationViewModel
 @using MediCare.Web.Models
 @{
-    ViewData["Title"] = "Create patient account";
+    ViewData["Title"] = L["Create patient account"].Value;
 }
 
 <section class="mc-signin mc-signin-page">
@@ -10,13 +10,13 @@
         <img class="is-on-light" src="~/img/register-family-light.svg" alt="" />
         <div class="mc-signin-claim">
             <span class="mc-wm">@UiIcons.Mark(44)<span>Medi<b>Care</b></span></span>
-            <h2>Your visits, in one place.</h2>
-            <p>Request appointments, follow your place in the queue and keep every prescription with you.</p>
+            <h2>@L["Your visits, in one place."]</h2>
+            <p>@L["Request appointments, follow your place in the queue and keep every prescription with you."]</p>
         </div>
     </div>
     <form class="mc-signin-card" asp-action="Register" method="post">
-        <h1>Create patient account</h1>
-        <p class="mc-signin-sub">Register with an Egyptian mobile number and your email. You'll sign in with the number.</p>
+        <h1>@L["Create patient account"]</h1>
+        <p class="mc-signin-sub">@L["Register with an Egyptian mobile number and your email. You'll sign in with the number."]</p>
         <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
         <div>
             <label asp-for="FullName" class="form-label"></label>
@@ -29,9 +29,9 @@
             <span asp-validation-for="PhoneNumber" class="field-validation-error"></span>
         </div>
         <div>
-            <label asp-for="Email" class="form-label">Email</label>
+            <label asp-for="Email" class="form-label">@L["Email"]</label>
             <input asp-for="Email" class="form-control" autocomplete="email" dir="ltr" placeholder="name@example.com" aria-describedby="email-hint" />
-            <small id="email-hint" class="text-secondary d-block mt-1">We'll send a 6-digit code here to confirm it's you.</small>
+            <small id="email-hint" class="text-secondary d-block mt-1">@L["We'll send a 6-digit code here to confirm it's you."]</small>
             <span asp-validation-for="Email" class="field-validation-error"></span>
         </div>
         <div class="mc-signin-pair">
@@ -46,8 +46,8 @@
                 <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
             </div>
         </div>
-        <button type="submit" class="btn btn-primary mc-btn-block">Create account</button>
-        <p class="mc-signin-alt">Already registered? <a asp-action="Login">Sign in</a></p>
+        <button type="submit" class="btn btn-primary mc-btn-block">@L["Create account"]</button>
+        <p class="mc-signin-alt">@L["Already registered?"] <a asp-action="Login">@L["Sign in"]</a></p>
     </form>
 </section>
 

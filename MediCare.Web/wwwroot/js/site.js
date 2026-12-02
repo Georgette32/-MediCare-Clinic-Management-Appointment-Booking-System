@@ -109,18 +109,18 @@
         var v = field.validity;
         if (field.getAttribute("data-msg")) return field.getAttribute("data-msg");
         if (v.valueMissing) {
-            if (field.type === "checkbox") return "Tick this box to continue.";
-            if (field.tagName === "SELECT" || field.type === "radio") return "Choose an option.";
-            return "This field is required.";
+            if (field.type === "checkbox") return mcT("Tick this box to continue.");
+            if (field.tagName === "SELECT" || field.type === "radio") return mcT("Choose an option.");
+            return mcT("This field is required.");
         }
-        if (v.typeMismatch) return field.type === "email" ? "Enter a valid email address." : field.type === "url" ? "Enter a valid web address." : "Enter a valid value.";
-        if (v.patternMismatch) return field.title || "Use the format shown.";
-        if (v.tooShort) return "Use at least " + field.minLength + " characters.";
-        if (v.tooLong) return "Use at most " + field.maxLength + " characters.";
-        if (v.rangeUnderflow) return "Enter " + field.min + " or more.";
-        if (v.rangeOverflow) return "Enter " + field.max + " or less.";
-        if (v.badInput) return "Enter a number.";
-        if (v.stepMismatch) return "Enter a valid value.";
+        if (v.typeMismatch) return field.type === "email" ? mcT("Enter a valid email address.") : field.type === "url" ? mcT("Enter a valid web address.") : mcT("Enter a valid value.");
+        if (v.patternMismatch) return field.title || mcT("Use the format shown.");
+        if (v.tooShort) return mcT("Use at least {0} characters.", field.minLength);
+        if (v.tooLong) return mcT("Use at most {0} characters.", field.maxLength);
+        if (v.rangeUnderflow) return mcT("Enter {0} or more.", field.min);
+        if (v.rangeOverflow) return mcT("Enter {0} or less.", field.max);
+        if (v.badInput) return mcT("Enter a number.");
+        if (v.stepMismatch) return mcT("Enter a valid value.");
         return field.validationMessage;
     }
     function messageAnchor(field) {
@@ -170,23 +170,32 @@
     // data-check="…" on a field: plain-words checks that say exactly what is wrong. The server runs the same rules
     // (Models/InputChecks.cs); keep the two in step. Checked when the field loses focus and before the form is sent.
     function looksLikePhone(text) { return /\d/.test(text) && /^[\d+\s\-()]+$/.test(text); }
-    function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
     function fullMobileProblem(text) {
         var trimmed = text.trim();
-        if (trimmed.indexOf("+") > 0) return "Put + only at the start of the number, as in +201012345678.";
-        var digits = trimmed.replace(/\D/g, ""), national;
+        if (trimmed.indexOf("+") > 0) return mcT("Put + only at the start of the number, as in +201012345678.");
+        var digits = trimmed.replace(/\D/g, ""), national, gap;
         if (trimmed.charAt(0) === "+") {
-            if (digits.indexOf("20") !== 0) return "Only Egyptian numbers are accepted: start with +20 or 01.";
+            if (digits.indexOf("20") !== 0) return mcT("Only Egyptian numbers are accepted: start with +20 or 01.");
             national = digits.slice(2);
         } else if (digits.indexOf("0020") === 0) national = digits.slice(4);
         else if (digits.charAt(0) === "0") {
-            if (digits.indexOf("01") !== 0) return "Egyptian mobile numbers start with 01.";
+            if (digits.indexOf("01") !== 0) return mcT("Egyptian mobile numbers start with 01.");
             national = digits.slice(1);
-        } else if (digits.charAt(0) === "1") return "Add the leading 0: Egyptian mobile numbers start with 01.";
-        else return "Egyptian mobile numbers start with 01.";
-        if (national.length < 10) return "This number is " + plural(10 - national.length, "digit") + " short: a mobile number has 11 digits, like 01012345678.";
-        if (national.length > 10) return "This number has " + plural(national.length - 10, "digit") + " too many: a mobile number has 11 digits, like 01012345678.";
-        if (!/^1[0125]/.test(national)) return "Egyptian mobile numbers start with 010, 011, 012 or 015.";
+        } else if (digits.charAt(0) === "1") return mcT("Add the leading 0: Egyptian mobile numbers start with 01.");
+        else return mcT("Egyptian mobile numbers start with 01.");
+        if (national.length < 10) {
+            gap = 10 - national.length;
+            return gap === 1
+                ? mcT("This number is {0} digit short: a mobile number has 11 digits, like 01012345678.", gap)
+                : mcT("This number is {0} digits short: a mobile number has 11 digits, like 01012345678.", gap);
+        }
+        if (national.length > 10) {
+            gap = national.length - 10;
+            return gap === 1
+                ? mcT("This number has {0} digit too many: a mobile number has 11 digits, like 01012345678.", gap)
+                : mcT("This number has {0} digits too many: a mobile number has 11 digits, like 01012345678.", gap);
+        }
+        if (!/^1[0125]/.test(national)) return mcT("Egyptian mobile numbers start with 010, 011, 012 or 015.");
         return null;
     }
     var checks = {
@@ -195,36 +204,36 @@
             if (!text) return null;
             if (looksLikePhone(text)) {
                 var count = text.replace(/\D/g, "").length;
-                if (count < 3) return "Type at least 3 digits to search by phone number.";
+                if (count < 3) return mcT("Type at least 3 digits to search by phone number.");
                 var meantComplete = text.charAt(0) === "+" || text.indexOf("00") === 0 || count >= 10;
                 return meantComplete ? fullMobileProblem(text) : null;
             }
-            if (/\d/.test(text)) return "Search by a phone number or by a name, not both: remove the letters or the digits.";
-            if ((text.match(/\p{L}/gu) || []).length < 2) return "Type at least 2 letters of the patient’s name.";
-            if (!/^[\p{L}\p{M}\s.'’\-]+$/u.test(text)) return "Names can only contain letters, spaces, dots, apostrophes and dashes.";
+            if (/\d/.test(text)) return mcT("Search by a phone number or by a name, not both: remove the letters or the digits.");
+            if ((text.match(/\p{L}/gu) || []).length < 2) return mcT("Type at least 2 letters of the patient’s name.");
+            if (!/^[\p{L}\p{M}\s.'’\-]+$/u.test(text)) return mcT("Names can only contain letters, spaces, dots, apostrophes and dashes.");
             return null;
         },
         "login-username": function (value) {
             var text = value.trim();
-            if (!text) return "Enter your mobile number (patients) or your staff username.";
+            if (!text) return mcT("Enter your mobile number (patients) or your staff username.");
             if (looksLikePhone(text)) return fullMobileProblem(text);
-            if (/\s/.test(text)) return "Usernames don’t contain spaces. Check for a space before or inside it.";
+            if (/\s/.test(text)) return mcT("Usernames don’t contain spaces. Check for a space before or inside it.");
             var at = text.indexOf("@");
             if (at !== -1) {
-                if (at === 0) return "Add the part before @, as in name@clinic.com.";
-                if (text.split("@").length > 2) return "An email address has only one @.";
+                if (at === 0) return mcT("Add the part before @, as in name@clinic.com.");
+                if (text.split("@").length > 2) return mcT("An email address has only one @.");
                 var domain = text.slice(at + 1);
-                if (!domain) return "Add the part after @, as in name@clinic.com.";
-                if (domain.indexOf(".") === -1 || /^\.|\.$/.test(domain)) return "The part after @ looks incomplete, as in name@clinic.com.";
+                if (!domain) return mcT("Add the part after @, as in name@clinic.com.");
+                if (domain.indexOf(".") === -1 || /^\.|\.$/.test(domain)) return mcT("The part after @ looks incomplete, as in name@clinic.com.");
             } else if ((text.match(/\d/g) || []).length >= 8 && /\p{L}/u.test(text)) {
-                return "This mixes letters into a phone number. Patients sign in with their mobile number only, like 01012345678.";
+                return mcT("This mixes letters into a phone number. Patients sign in with their mobile number only, like 01012345678.");
             }
             return null;
         },
         "login-password": function (value) {
-            if (!value) return "Enter your password.";
-            if (!value.trim()) return "Your password can’t be only spaces.";
-            if (value.length > 128) return "Passwords are at most 128 characters. Check that you pasted the right text.";
+            if (!value) return mcT("Enter your password.");
+            if (!value.trim()) return mcT("Your password can’t be only spaces.");
+            if (value.length > 128) return mcT("Passwords are at most 128 characters. Check that you pasted the right text.");
             return null;
         }
     };
@@ -302,7 +311,7 @@
         });
         button.replaceChildren(svg);
         button.setAttribute("aria-pressed", shown ? "true" : "false");
-        button.title = shown ? "Hide password" : "Show password";
+        button.title = shown ? mcT("Hide password") : mcT("Show password");
     }
 
     document.querySelectorAll("input[type=password]").forEach(function (input) {
@@ -314,7 +323,7 @@
         var button = document.createElement("button");
         button.type = "button";
         button.className = "mc-pass-eye";
-        button.setAttribute("aria-label", "Show password");
+        button.setAttribute("aria-label", mcT("Show password"));
         wrap.appendChild(button);
         drawEye(button, false);
 

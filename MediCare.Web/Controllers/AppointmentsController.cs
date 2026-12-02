@@ -5,6 +5,7 @@ using MediCare.Infrastructure.Identity;
 using MediCare.Web.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MediCare.Web.Controllers;
 
@@ -16,7 +17,8 @@ public sealed class AppointmentsController(
     IAppointmentQueryService queries,
     IDoctorDirectoryService directory,
     IDoctorAvailabilityService availability,
-    IClinicClock clock) : Controller
+    IClinicClock clock,
+    IStringLocalizer<SharedResource> localizer) : Controller
 {
     private const int MaxReasonLength = 500;
 
@@ -163,7 +165,7 @@ public sealed class AppointmentsController(
             Time = time,
             EndTime = time.AddMinutes(profile.AppointmentDurationOnDateMinutes),
             IsSlotFree = profile.FreeSlots.Contains(time),
-            Error = error,
+            Error = error is null ? null : localizer[error].Value,
             Alternatives = alternatives
         };
     }
@@ -197,7 +199,7 @@ public sealed class AppointmentsController(
             Date = selectedDate,
             Today = today,
             Slots = slots,
-            Error = error,
+            Error = error is null ? null : localizer[error].Value,
             Alternatives = alternatives
         };
     }

@@ -20,11 +20,14 @@
     var isReception = User.IsInRole(MediCareRoles.Receptionist);
     var isAdmin = User.IsInRole(MediCareRoles.Admin);
     var roleName = isAdmin ? "Admin" : isDoctor ? "Doctor" : isReception ? "Receptionist" : isPatient ? "Patient" : string.Empty;
+    var roleLabel = roleName.Length == 0 ? string.Empty : L[roleName].Value;
     // The full name comes from the sign-in cookie (MediCareClaims.FullName); older sessions fall back to the username.
     var userName = User.FindFirst(MediCareClaims.FullName)?.Value ?? User.Identity?.Name ?? string.Empty;
     var initial = string.Concat(userName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(part => !part.EndsWith('.')).Take(2).Select(part => char.ToUpperInvariant(part[0])));
     if (initial.Length == 0) initial = userName.Length > 0 ? char.ToUpperInvariant(userName[0]).ToString() : "?";
     var theme = ThemePreference.Normalize(Context.Request.Cookies[ThemePreference.CookieName]);
+    var language = LanguagePreference.Current(Context);
+    var rtl = LanguagePreference.IsRtl(language);
 
     // (label, controller, action, icon) per section; labels are the product's vocabulary.
     var sections = new List<(string? Heading, (string Label, string Controller, string Action, string Icon)[] Items)>
@@ -41,7 +44,7 @@
         sections.Add(("Administration", new[] { ("Staff", "Admin", "Staff", "users"), ("Specializations", "Admin", "Specializations", "list"), ("Doctor schedules", "Admin", "DoctorSchedule", "cal"), ("Analytics", "Analytics", "Index", "chart"), ("Settings", "Admin", "Settings", "settings") }));
 }
 <!DOCTYPE html>
-<html lang="en" data-theme="@theme">
+<html lang="@language" dir="@(rtl ? "rtl" : "ltr")" data-theme="@theme">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -49,7 +52,7 @@
     <meta name="theme-color" content="#0a1f44" />
     <title>@ViewData["Title"] · MediCare</title>
     <link rel="icon" href="~/img/medicare-mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/@(rtl ? "bootstrap.rtl.min.css" : "bootstrap.min.css")" />
     <link rel="stylesheet" href="~/css/medicare.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
@@ -57,26 +60,26 @@
 @if (signedIn)
 {
     <div class="mc-shell">
-        <input type="checkbox" id="mc-menu" class="mc-menu-toggle visually-hidden" aria-label="Show navigation" />
+        <input type="checkbox" id="mc-menu" class="mc-menu-toggle visually-hidden" aria-label="@L["Show navigation"]" />
         <label for="mc-menu" class="mc-scrim" aria-hidden="true"></label>
         <aside class="mc-side@(isAdmin ? " is-dense" : string.Empty)" aria-label="MediCare">
             <div class="mc-side-brand">
                 <a class="mc-wm text-decoration-none" asp-controller="Home" asp-action="Index">@UiIcons.Mark(40)<span>Medi<b>Care</b></span></a>
-                <span class="mc-side-tag">Your clinic, on time</span>
+                <span class="mc-side-tag">@L["Your clinic, on time"]</span>
             </div>
-            <nav aria-label="Main">
+            <nav aria-label="@L["Main"]">
                 @foreach (var navGroup in sections)
                 {
                     @if (navGroup.Heading is not null)
                     {
-                        <div class="mc-side-group">@navGroup.Heading</div>
+                        <div class="mc-side-group">@L[navGroup.Heading]</div>
                     }
                     <ul>
                         @foreach (var item in navGroup.Items)
                         {
                             <li>
                                 <a asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(IsInSection(item.Controller, item.Action) ? "page" : null)">
-                                    @UiIcons.Icon(item.Icon)<span>@item.Label</span>
+                                    @UiIcons.Icon(item.Icon)<span>@L[item.Label]</span>
                                 </a>
                             </li>
                         }
@@ -87,7 +90,7 @@
                 <ul>
                     <li>
                         <form class="mc-side-form" asp-controller="Account" asp-action="Logout" method="post">
-                            <button class="mc-side-btn" type="submit">@UiIcons.Icon("logout")<span>Sign out</span></button>
+                            <button class="mc-side-btn" type="submit">@UiIcons.Icon("logout")<span>@L["Sign out"]</span></button>
                         </form>
                     </li>
                 </ul>
@@ -95,49 +98,50 @@
         </aside>
         <div class="mc-main-col">
             <header class="mc-top">
-                <label for="mc-menu" class="mc-menu-btn" title="Menu">@UiIcons.Icon("menu")<span class="visually-hidden">Show navigation</span></label>
+                <label for="mc-menu" class="mc-menu-btn" title="@L["Menu"]">@UiIcons.Icon("menu")<span class="visually-hidden">@L["Show navigation"]</span></label>
                 @if (isReception || isAdmin)
                 {
                     <form class="mc-search" role="search" method="get" asp-controller="Reception" asp-action="Patients">
                         @UiIcons.Icon("search", small: true)
-                        <input type="search" name="query" placeholder="Search patients by name or mobile" aria-label="Search patients by name or mobile" />
+                        <input type="search" name="query" placeholder="@L["Search patients by name or mobile"]" aria-label="@L["Search patients by name or mobile"]" />
                     </form>
                 }
                 else
                 {
                     <form class="mc-search" role="search" method="get" asp-controller="Doctors" asp-action="Index">
                         @UiIcons.Icon("search", small: true)
-                        <input type="search" name="name" placeholder="Search doctors by name" aria-label="Search doctors by name" />
+                        <input type="search" name="name" placeholder="@L["Search doctors by name"]" aria-label="@L["Search doctors by name"]" />
                     </form>
                 }
                 <div class="mc-top-end">
+                    <partial name="_LanguageSwitch" model="language" />
                     <partial name="_ThemeSwitch" model="theme" />
                     @await Component.InvokeAsync("NotificationBell")
                     <details class="mc-pop mc-user">
-                        <summary class="mc-top-who mc-top-user" aria-label="Account menu for @userName" title="Your account">
+                        <summary class="mc-top-who mc-top-user" aria-label="@L["Account menu for {0}", userName]" title="@L["Your account"]">
                             <span class="mc-top-avatar" aria-hidden="true">@initial</span>
-                            <div><b>@userName</b><span>@roleName</span></div>
+                            <div><b>@userName</b><span>@roleLabel</span></div>
                             @UiIcons.Icon("chevron", small: true)
                         </summary>
-                        <div class="mc-user-pop" role="dialog" aria-label="Your account">
+                        <div class="mc-user-pop" role="dialog" aria-label="@L["Your account"]">
                             <div class="mc-user-head">
                                 <span class="mc-user-avatar" aria-hidden="true">@initial</span>
                                 <div class="mc-user-id">
                                     <b>@userName</b>
-                                    <span class="mc-role-badge mc-role-@roleName.ToLowerInvariant()">@roleName</span>
+                                    <span class="mc-role-badge mc-role-@roleName.ToLowerInvariant()">@roleLabel</span>
                                     <small dir="ltr">@User.Identity?.Name</small>
                                 </div>
                             </div>
                             <ul class="mc-user-links">
-                                <li><a asp-controller="Account" asp-action="Profile">@UiIcons.Icon("user")<span><b>My profile</b><small>Name, contact details and account</small></span></a></li>
-                                <li><a asp-controller="Account" asp-action="ChangePassword">@UiIcons.Icon("key")<span><b>Change password</b><small>Keep your account secure</small></span></a></li>
+                                <li><a asp-controller="Account" asp-action="Profile">@UiIcons.Icon("user")<span><b>@L["My profile"]</b><small>@L["Name, contact details and account"]</small></span></a></li>
+                                <li><a asp-controller="Account" asp-action="ChangePassword">@UiIcons.Icon("key")<span><b>@L["Change password"]</b><small>@L["Keep your account secure"]</small></span></a></li>
                                 @foreach (var (label, hint, controller, action, icon) in UserMenu.ShortcutsFor(isPatient, isDoctor, isReception, isAdmin))
                                 {
-                                    <li><a asp-controller="@controller" asp-action="@action">@UiIcons.Icon(icon)<span><b>@label</b><small>@hint</small></span></a></li>
+                                    <li><a asp-controller="@controller" asp-action="@action">@UiIcons.Icon(icon)<span><b>@L[label]</b><small>@L[hint]</small></span></a></li>
                                 }
                             </ul>
                             <form class="mc-user-out" asp-controller="Account" asp-action="Logout" method="post">
-                                <button type="submit">@UiIcons.Icon("logout")<span>Sign out</span></button>
+                                <button type="submit">@UiIcons.Icon("logout")<span>@L["Sign out"]</span></button>
                             </form>
                         </div>
                     </details>
@@ -146,7 +150,7 @@
             <main role="main" class="mc-content">
                 @RenderBody()
             </main>
-            <footer class="mc-foot">&copy; 2026 MediCare Clinic</footer>
+            <footer class="mc-foot">&copy; 2026 @L["MediCare Clinic"]</footer>
         </div>
     </div>
 }
@@ -154,28 +158,30 @@ else
 {
     <header class="mc-public-top">
         <a class="mc-wm" asp-controller="Home" asp-action="Index">@UiIcons.Mark(40)<span>Medi<b>Care</b></span></a>
-        <nav class="d-flex align-items-center gap-2" aria-label="Account">
+        <nav class="d-flex align-items-center gap-2" aria-label="@L["Account"]">
+            <partial name="_LanguageSwitch" model="language" />
             <partial name="_ThemeSwitch" model="theme" />
             @if (authenticated)
             {
                 <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                    <button type="submit" class="btn btn-outline-secondary">Sign out</button>
+                    <button type="submit" class="btn btn-outline-secondary">@L["Sign out"]</button>
                 </form>
             }
             else
             {
-                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Register">Create an account</a>
-                <a class="btn btn-primary" asp-controller="Account" asp-action="Login">Sign in</a>
+                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Register">@L["Create an account"]</a>
+                <a class="btn btn-primary" asp-controller="Account" asp-action="Login">@L["Sign in"]</a>
             }
         </nav>
     </header>
     <main role="main" class="mc-public-main">
         @RenderBody()
     </main>
-    <footer class="mc-public-foot">&copy; 2026 MediCare Clinic</footer>
+    <footer class="mc-public-foot">&copy; 2026 @L["MediCare Clinic"]</footer>
 }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/i18n.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

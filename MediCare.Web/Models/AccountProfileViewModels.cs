@@ -12,14 +12,14 @@ public sealed class ProfilePageModel
 
 public sealed class ProfileNameForm
 {
-    [Required, StringLength(200)]
+    [Required(ErrorMessage = ValidationText.Required), StringLength(200, ErrorMessage = ValidationText.MaxLength)]
     [Display(Name = "Full name")]
     public string FullName { get; set; } = string.Empty;
 }
 
 public sealed class ProfileEmailForm
 {
-    [EmailAddress, StringLength(256)]
+    [EmailAddress(ErrorMessage = ValidationText.Email), StringLength(256, ErrorMessage = ValidationText.MaxLength)]
     [Display(Name = "Email (optional)")]
     public string? Email { get; set; }
 }

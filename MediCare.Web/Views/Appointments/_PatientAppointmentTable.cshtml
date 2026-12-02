@@ -12,17 +12,17 @@
     <div class="mc-visit-main">
         <div class="mc-visit-top">
             <b>@record.DoctorName</b>
-            @QueueUi.Badge(record.Status)
+            @QueueUi.Badge(record.Status, L)
         </div>
         <span class="mc-sub">@record.Specialization</span>
         <span class="mc-visit-when">@UiIcons.Icon("cal", small: true) @record.Date.ToString("dddd d MMMM") @UiIcons.Icon("clock", small: true) @record.StartTime.ToString(Clock.Format, Clock.Culture)–@record.EndTime.ToString(Clock.Format, Clock.Culture)</span>
         @if (record.OriginalDate is DateOnly originalDate && record.OriginalStartTime is TimeOnly originalStart)
         {
-            <span class="mc-note">@UiIcons.Icon("clock", small: true) Moved from @originalDate.ToString("ddd d MMM") at @originalStart.ToString(Clock.Format, Clock.Culture)</span>
+            <span class="mc-note">@UiIcons.Icon("clock", small: true) @(L["Moved from {0} at {1}", originalDate.ToString("ddd d MMM"), originalStart.ToString(Clock.Format, Clock.Culture)])</span>
         }
         @if (Model.LiveReplacement is { } replacement)
         {
-            <span class="mc-note">@UiIcons.Icon("cal", small: true) You asked to move it to @replacement.Date.ToString("ddd d MMM") at @replacement.StartTime.ToString(Clock.Format, Clock.Culture). Reception will confirm.</span>
+            <span class="mc-note">@UiIcons.Icon("cal", small: true) @(L["You asked to move it to {0} at {1}. Reception will confirm.", replacement.Date.ToString("ddd d MMM"), replacement.StartTime.ToString(Clock.Format, Clock.Culture)])</span>
         }
         @if (!string.IsNullOrWhiteSpace(record.CancellationReason))
         {
@@ -34,20 +34,20 @@
         <div class="mc-row-act">
             @if (Model.CanPatientReschedule)
             {
-                <a class="btn btn-sm btn-outline-primary" asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@record.Id">Change time</a>
+                <a class="btn btn-sm btn-outline-primary" asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@record.Id">@L["Change time"]</a>
             }
             @if (Model.CanPatientCancel)
             {
                 <details class="mc-menu">
-                    <summary aria-label="More actions" title="More actions">@UiIcons.Icon("more")</summary>
+                    <summary aria-label="@(L["More actions"])" title="@(L["More actions"])">@UiIcons.Icon("more")</summary>
                     <div class="mc-menu-panel">
                         <details class="mc-menu-sub">
-                            <summary class="mc-menu-item is-danger">@UiIcons.Icon("x", small: true) Cancel this appointment…</summary>
+                            <summary class="mc-menu-item is-danger">@UiIcons.Icon("x", small: true) @L["Cancel this appointment…"]</summary>
                             <form asp-controller="Appointments" asp-action="Cancel" method="post" class="mc-menu-form">
                                 <input type="hidden" name="AppointmentId" value="@record.Id" />
-                                <label class="form-label" for="reason-@record.Id">Reason (optional)</label>
-                                <textarea id="reason-@record.Id" name="Reason" class="form-control" maxlength="500" placeholder="Helps the clinic plan"></textarea>
-                                <button type="submit" class="btn btn-sm btn-danger">Cancel appointment</button>
+                                <label class="form-label" for="reason-@record.Id">@L["Reason (optional)"]</label>
+                                <textarea id="reason-@record.Id" name="Reason" class="form-control" maxlength="500" placeholder="@(L["Helps the clinic plan"])"></textarea>
+                                <button type="submit" class="btn btn-sm btn-danger">@L["Cancel appointment"]</button>
                             </form>
                         </details>
                     </div>

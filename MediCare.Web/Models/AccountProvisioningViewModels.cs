@@ -44,23 +44,25 @@ public sealed class PatientAccountViewModel
 
 public sealed class PatientRegistrationViewModel
 {
-    [Required, StringLength(32)]
+    [Required(ErrorMessage = ValidationText.Required), StringLength(32, ErrorMessage = ValidationText.MaxLength)]
     [Display(Name = "Egyptian mobile number")]
     public string PhoneNumber { get; set; } = string.Empty;
 
-    [Required, StringLength(200)]
+    [Required(ErrorMessage = ValidationText.Required), StringLength(200, ErrorMessage = ValidationText.MaxLength)]
     [Display(Name = "Full name")]
     public string FullName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Enter your email address. We'll send a code to it to confirm your account.")]
     [EmailAddress(ErrorMessage = "Enter a valid email address, like name@example.com.")]
-    [StringLength(256)]
+    [StringLength(256, ErrorMessage = ValidationText.MaxLength)]
+    [Display(Name = "Email")]
     public string? Email { get; set; }
 
-    [Required, DataType(DataType.Password), MinLength(12)]
+    [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password), MinLength(12, ErrorMessage = ValidationText.MinLength)]
+    [Display(Name = "Password")]
     public string Password { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Password), Compare(nameof(Password))]
+    [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password), Compare(nameof(Password), ErrorMessage = ValidationText.Compare)]
     [Display(Name = "Confirm password")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }
@@ -78,15 +80,15 @@ public sealed class AccountCreatedViewModel
 
 public sealed class ChangePasswordViewModel
 {
-    [Required, DataType(DataType.Password)]
+    [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password)]
     [Display(Name = "Temporary password")]
     public string CurrentPassword { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Password), MinLength(12)]
+    [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password), MinLength(12, ErrorMessage = ValidationText.MinLength)]
     [Display(Name = "New password")]
     public string NewPassword { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Password), Compare(nameof(NewPassword))]
+    [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password), Compare(nameof(NewPassword), ErrorMessage = ValidationText.Compare)]
     [Display(Name = "Confirm new password")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }

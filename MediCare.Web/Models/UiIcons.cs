@@ -41,9 +41,10 @@ public static class UiIcons
         ["walk"] ="M11 4.2v.1M9.5 7.5l-2 3.5h3l-1.5 6M10.5 11l2.5 2.5M9.5 7.5l3 1.5 1.5 2",
     };
 
-    public static IHtmlContent Icon(string name, bool small = false) =>
+    /// <summary>Set <paramref name="flip"/> on direction-pointing icons (chevrons, arrows) so they turn around in right-to-left pages.</summary>
+    public static IHtmlContent Icon(string name, bool small = false, bool flip = false) =>
         new HtmlString(
-            $"<svg class=\"mc-ico{(small ? " mc-ico-sm" : string.Empty)}\" viewBox=\"0 0 20 20\" aria-hidden=\"true\" focusable=\"false\"><path d=\"{Paths[name]}\"/></svg>");
+            $"<svg class=\"mc-ico{(small ? " mc-ico-sm" : string.Empty)}{(flip ? " mc-flip-rtl" : string.Empty)}\" viewBox=\"0 0 20 20\" aria-hidden=\"true\" focusable=\"false\"><path d=\"{Paths[name]}\"/></svg>");
 
     /// <summary>The heart-and-cross mark (Concept 2). Colours come from the stylesheet (.mc-mark-heart / .mc-mark-swoosh / .mc-mark-cross).</summary>
     public static IHtmlContent Mark(int size = 36) =>

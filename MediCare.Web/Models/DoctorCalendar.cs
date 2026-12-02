@@ -19,9 +19,15 @@ public sealed class DoctorCalendarMonth
     public IReadOnlyList<CalendarDay> Days { get; init; } = [];
     public DateOnly? PreviousMonth { get; init; }
     public DateOnly? NextMonth { get; init; }
-    public string Title => Month.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+    public string Title => Month.ToString("MMMM yyyy", Clock.Culture);
 
-    public static readonly string[] WeekdayLabels = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
+    /// <summary>The seven weekday headings, Saturday first, in the request culture ("Sat", "Sun", ... in English).</summary>
+    public static string[] WeekdayLabels()
+    {
+        var names = Clock.Culture.DateTimeFormat.AbbreviatedDayNames;
+        DayOfWeek[] order = [DayOfWeek.Saturday, DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+        return order.Select(day => names[(int)day]).ToArray();
+    }
 
     public static bool IsOpen(DateOnly date, DateOnly today, IReadOnlyList<WeeklyHourItem> weekly, IReadOnlyList<HolidayPeriod> holidays) =>
         date >= today && weekly.Any(hour => hour.Day == date.DayOfWeek) && HolidayOn(date, holidays) is null;

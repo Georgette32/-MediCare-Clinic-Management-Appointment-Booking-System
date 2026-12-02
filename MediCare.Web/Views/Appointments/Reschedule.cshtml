@@ -1,14 +1,14 @@
 @model MediCare.Web.Models.RescheduleModel
 @{
-    ViewData["Title"] = "Reschedule appointment";
+    ViewData["Title"] = L["Reschedule appointment"].Value;
     var dateText = Model.Date.ToString("yyyy-MM-dd");
 }
 
-<p class="mb-2"><a asp-action="Mine">&larr; My appointments</a></p>
-<h1 class="h3 mb-3">Reschedule appointment</h1>
+<p class="mb-2"><a asp-action="Mine"><span class="mc-flip-rtl" aria-hidden="true">&larr;</span> @L["My appointments"]</a></p>
+<h1 class="h3 mb-3">@L["Reschedule appointment"]</h1>
 <p class="text-secondary">
-    Current appointment: @Model.OriginalDoctorName, @Model.OriginalDate.ToString("D") at @Model.OriginalStartTime.ToString(Clock.Format, Clock.Culture).
-    It stays booked until Reception confirms the new time.
+    @(L["Current appointment: {0}, {1} at {2}.", Model.OriginalDoctorName, Model.OriginalDate.ToString("D"), Model.OriginalStartTime.ToString(Clock.Format, Clock.Culture)])
+    @L["It stays booked until Reception confirms the new time."]
 </p>
 
 @if (!string.IsNullOrWhiteSpace(Model.Error))
@@ -18,7 +18,7 @@
 
 <form method="get" asp-action="Reschedule" asp-route-id="@Model.AppointmentId" class="row g-2 align-items-end mb-4">
     <div class="col-sm-5">
-        <label class="form-label" for="doctorId">Doctor</label>
+        <label class="form-label" for="doctorId">@L["Doctor"]</label>
         <select id="doctorId" name="doctorId" class="form-select">
             @foreach (var doctor in Model.Doctors)
             {
@@ -27,22 +27,22 @@
         </select>
     </div>
     <div class="col-sm-4">
-        <label class="form-label" for="date">Date</label>
+        <label class="form-label" for="date">@L["Date"]</label>
         <input id="date" type="date" name="date" class="form-control" value="@dateText" min="@Model.Today.ToString("yyyy-MM-dd")" />
     </div>
     <div class="col-sm-3">
-        <button type="submit" class="btn btn-outline-primary w-100">Show free times</button>
+        <button type="submit" class="btn btn-outline-primary w-100">@L["Show free times"]</button>
     </div>
 </form>
 
-<h2 class="h5">Free times on @Model.Date.ToString("D")</h2>
+<h2 class="h5">@L["Free times on {0}", Model.Date.ToString("D")]</h2>
 @if (Model.Date < Model.Today)
 {
-    <p class="text-secondary">Past dates have no bookable times.</p>
+    <p class="text-secondary">@L["Past dates have no bookable times."]</p>
 }
 else if (Model.Slots.Count == 0)
 {
-    <p class="text-secondary">No free times on this date.</p>
+    <p class="text-secondary">@L["No free times on this date."]</p>
 }
 else
 {
@@ -62,7 +62,7 @@ else
 
 @if (Model.Alternatives.Count > 0)
 {
-    <h2 class="h6 mt-4">Other free times on this date</h2>
+    <h2 class="h6 mt-4">@L["Other free times on this date"]</h2>
     <div class="d-flex flex-wrap gap-2">
         @foreach (var slot in Model.Alternatives)
         {

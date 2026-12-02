@@ -4,27 +4,27 @@
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 <details class="mc-bell">
-    <summary class="mc-bell-btn" aria-label="Notifications, @Model.UnreadCount unread" title="Notifications">
+    <summary class="mc-bell-btn" aria-label="@L["Notifications, {0} unread", Model.UnreadCount]" title="@L["Notifications"]">
         @UiIcons.Icon("bell")
         @if (Model.UnreadCount > 0)
         {
             <span class="mc-bell-count" aria-hidden="true">@(Model.UnreadCount > 99 ? "99+" : Model.UnreadCount.ToString())</span>
         }
     </summary>
-    <div class="mc-bell-pop" role="dialog" aria-label="Notifications">
+    <div class="mc-bell-pop" role="dialog" aria-label="@L["Notifications"]">
         <header>
-            <span>Notifications@(Model.UnreadCount > 0 ? $" · {Model.UnreadCount} new" : string.Empty)</span>
+            <span>@L["Notifications"]@(Model.UnreadCount > 0 ? " · " + L["{0} new", Model.UnreadCount].Value : string.Empty)</span>
             @if (Model.UnreadCount > 0)
             {
                 <form asp-controller="Notifications" asp-action="MarkAllRead" method="post">
                     <input type="hidden" name="returnUrl" value="@returnUrl" />
-                    <button type="submit" class="btn btn-link btn-sm p-0">Mark all as read</button>
+                    <button type="submit" class="btn btn-link btn-sm p-0">@L["Mark all as read"]</button>
                 </form>
             }
         </header>
         @if (Model.Items.Count == 0)
         {
-            <div class="mc-bell-empty">You’re up to date. New messages from the clinic appear here.</div>
+            <div class="mc-bell-empty">@L["You’re up to date. New messages from the clinic appear here."]</div>
         }
         else
         {
@@ -35,6 +35,6 @@
                 }
             </ul>
         }
-        <footer><a asp-controller="Notifications" asp-action="Index">See all notifications</a></footer>
+        <footer><a asp-controller="Notifications" asp-action="Index">@L["See all notifications"]</a></footer>
     </div>
 </details>

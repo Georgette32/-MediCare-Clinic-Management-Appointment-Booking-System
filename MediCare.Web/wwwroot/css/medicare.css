@@ -161,7 +161,7 @@ textarea.mc-field-ctl { height: auto; min-height: 88px; padding: var(--space-2) 
 .mc-field-err { display: flex; gap: var(--space-1); align-items: flex-start; font-size: 13px; line-height: 20px; color: var(--vermilion); }
 
 /* StatusBadge */
-.mc-badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 var(--space-2) 0 6px; border-radius: var(--radius-sm); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.mc-badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding-block: 0; padding-inline: 6px var(--space-2); border-radius: var(--radius-sm); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
 .mc-badge svg { width: 12px; height: 12px; flex: none; }
 .mc-tone-slate { background: var(--slate-soft); color: var(--slate); }
 .mc-tone-amber { background: var(--amber-soft); color: var(--amber-ink); }
@@ -188,7 +188,7 @@ textarea.mc-field-ctl { height: auto; min-height: 88px; padding: var(--space-2) 
 .mc-ticket-time { display: grid; justify-items: center; font-size: 40px; line-height: 40px; }
 .mc-ticket-time small { font-size: 18px; line-height: 20px; font-weight: 700; }
 .mc-ticket-src { font-size: 12px; line-height: 16px; font-weight: 600; }
-.mc-ticket-main { display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5); min-width: 0; align-content: start; }
+.mc-ticket-main { display: grid; gap: var(--space-1); padding: var(--space-4); padding-inline-start: var(--space-5); min-width: 0; align-content: start; }
 .mc-ticket-who { font-size: 17px; line-height: 26px; font-weight: 600; }
 .mc-ticket-meta { font-size: 13px; line-height: 20px; color: var(--ink-muted); }
 .mc-ticket-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
@@ -346,7 +346,7 @@ textarea.mc-field-ctl { height: auto; min-height: 88px; padding: var(--space-2) 
 .mc-welcome h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; color: var(--ink); }
 .mc-welcome p { margin: var(--space-2) 0 0; color: var(--ink-muted); max-width: 46ch; }
 .mc-welcome-act { display: flex; gap: var(--space-2); margin-top: var(--space-4); flex-wrap: wrap; }
-.mc-welcome-img { width: 300px; max-width: 42%; height: auto; margin: calc(var(--space-6) * -1) calc(var(--space-5) * -1) calc(var(--space-6) * -1) 0; align-self: flex-end; }
+.mc-welcome-img { width: 300px; max-width: 42%; height: auto; margin: calc(var(--space-6) * -1) 0; margin-inline-end: calc(var(--space-5) * -1); align-self: flex-end; }
 
 /* StatCard */
 .mc-stat { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-5); position: relative; }
@@ -681,6 +681,21 @@ small, .small { font-size: 13px; }
 .mc-theme-btn.is-turning .mc-ico { animation: mc-theme-turn .55s cubic-bezier(.2, .8, .2, 1); }
 @keyframes mc-theme-turn { from { transform: rotate(-70deg) scale(.6); opacity: .4; } }
 @media (max-width: 960px) { .mc-theme { --mc-theme-size: 30px; } }
+
+/* The language switch: EN | ع. Same sliding thumb as the theme toggle (--mc-lang-i); each option is wide enough for two characters. */
+.mc-theme, .mc-lang { direction: ltr; } /* keep the thumb maths and option order the same in right-to-left pages */
+.mc-lang { --mc-lang-w: 40px; --mc-lang-h: 32px; position: relative; isolation: isolate; display: inline-flex; gap: 2px; padding: 3px; margin: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.mc-lang::before { content: ""; position: absolute; z-index: -1; top: 3px; left: 3px; width: var(--mc-lang-w); height: var(--mc-lang-h); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-panel);
+  transform: translateX(calc(var(--mc-lang-i, 0) * (var(--mc-lang-w) + 2px))); transition: transform .4s cubic-bezier(.2, .8, .2, 1), background-color .3s; }
+.mc-lang-btn { width: var(--mc-lang-w); height: var(--mc-lang-h); display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); font-size: 13px; line-height: 1; font-weight: 600; cursor: pointer; transition: color .25s; }
+.mc-lang-btn:hover { color: var(--ink); }
+.mc-lang-btn[aria-pressed="true"] { color: var(--teal); }
+.mc-lang-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (max-width: 960px) { .mc-lang { --mc-lang-w: 36px; --mc-lang-h: 30px; } }
+@media (prefers-reduced-motion: reduce) { .mc-lang::before, .mc-lang-btn { transition: none; } }
+
+/* Direction-pointing icons (chevrons, arrows) turn around in right-to-left pages. */
+[dir="rtl"] .mc-flip-rtl { display: inline-block; transform: scaleX(-1); }
 
 /* Theme change: the new theme spreads from the button that was pressed, with a soft edge (View Transitions).
    --mc-x / --mc-y / --mc-r are set by site.js just before the switch. */
@@ -1054,6 +1069,7 @@ html.mc-theme-fade, html.mc-theme-fade *, html.mc-theme-fade *::before, html.mc-
 }
 [dir="rtl"] .form-control.input-validation-error, [dir="rtl"] .form-control.mc-invalid, .form-control.input-validation-error[dir="rtl"], .form-control.mc-invalid[dir="rtl"] { background-position: left 12px center; }
 textarea.form-control.input-validation-error, textarea.form-control.mc-invalid { background-position: right 12px top 10px; }
+[dir="rtl"] textarea.form-control.input-validation-error, [dir="rtl"] textarea.form-control.mc-invalid { background-position: left 12px top 10px; }
 .form-control.input-validation-error:focus, .form-select.input-validation-error:focus, .form-control.mc-invalid:focus, .form-select.mc-invalid:focus {
   outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--vermilion) 30%, transparent);
 }
@@ -1107,7 +1123,7 @@ textarea.form-control.input-validation-error, textarea.form-control.mc-invalid {
 
 /* ==== Account popover (top bar) ==== */
 .mc-user { position: relative; }
-.mc-user > summary { list-style: none; cursor: pointer; padding: 4px 8px 4px 4px; border-radius: var(--radius-pill); border: 1px solid transparent; }
+.mc-user > summary { list-style: none; cursor: pointer; padding: 4px; padding-inline-end: 8px; border-radius: var(--radius-pill); border: 1px solid transparent; }
 .mc-user > summary::-webkit-details-marker { display: none; }
 .mc-user > summary:hover, .mc-user[open] > summary { background: var(--surface-sunken); border-color: var(--line); }
 .mc-user > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -1166,7 +1182,7 @@ textarea.form-control.input-validation-error, textarea.form-control.mc-invalid {
 .mc-profile-facts > div:nth-child(odd) { background: var(--surface); }
 .mc-profile-facts > div:last-child { border-bottom: 0; }
 .mc-profile-facts dt { font-size: 13px; font-weight: 500; color: var(--ink-muted); }
-.mc-profile-facts dd { margin: 0 0 0 auto; font-weight: 600; text-align: end; overflow-wrap: break-word; min-width: 0; max-width: 100%; }
+.mc-profile-facts dd { margin: 0; margin-inline-start: auto; font-weight: 600; text-align: end; overflow-wrap: break-word; min-width: 0; max-width: 100%; }
 .mc-profile-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13px; line-height: 19px; color: var(--ink-muted); }
 .mc-profile-note .mc-ico { flex: none; margin-top: 1px; color: var(--teal); }
 .mc-profile-actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -1194,6 +1210,7 @@ textarea.form-control.input-validation-error, textarea.form-control.mc-invalid {
 .mc-over-head { display: flex; align-items: center; gap: 12px; margin: 16px 0 10px; padding: 14px 20px; cursor: pointer; }
 .mc-over-head span { color: var(--ink-muted); font-size: 14px; }
 .mc-over-head .mc-ico { margin-inline-start: auto; flex: none; }
+[dir="rtl"] .mc-day-section:not([open]) > .mc-over-head .mc-ico { transform: scaleX(-1); }
 .mc-day-section[open] > .mc-over-head .mc-ico { transform: rotate(90deg); }
 .mc-over-head:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Both tables keep the same columns. */
@@ -1288,7 +1305,7 @@ textarea.form-control.input-validation-error, textarea.form-control.mc-invalid {
 @keyframes mc-swap-out { to { opacity: 0; transform: translateY(-4px); filter: blur(4px); } }
 @keyframes mc-swap-in { from { opacity: 0; transform: translateY(8px); filter: blur(6px); } }
 
-.mc-otp-addr { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin-top: 10px; padding: 6px 6px 6px 12px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font-weight: 600; font-size: 14px; transition: opacity .2s; }
+.mc-otp-addr { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin-top: 10px; padding: 6px; padding-inline-start: 12px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); font-weight: 600; font-size: 14px; transition: opacity .2s; }
 .mc-otp-addr .mc-ico { flex: none; color: var(--teal); }
 .mc-otp-addr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-otp-addr button { flex: none; border: 0; border-radius: var(--radius-pill); padding: 3px 10px; background: var(--surface-raised); color: var(--link); font: inherit; font-size: 13px; font-weight: 500; box-shadow: 0 1px 2px rgba(10, 31, 68, .08); }
@@ -1652,3 +1669,6 @@ a.mc-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; 
 .mc-hourly-after { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .mc-hourly .mc-hourly-after-value { fill: var(--ink); font-size: 13px; font-weight: 600; }
 .mc-hourly .mc-hourly-after-unit, .mc-hourly .mc-hourly-after-label { font-size: 11px; }
+
+/* Right-to-left: the welcome banner's pattern sits on the end side, like the artwork (the shorthand above puts it on the right). */
+[dir="rtl"] .mc-welcome { background-position: left center, 0 0, 0 0; }

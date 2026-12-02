@@ -4,10 +4,10 @@
     var recordId = Model.Record.RecordId;
 }
 
-<h3 class="h6">Attachments</h3>
+<h3 class="h6">@L["Attachments"]</h3>
 @if (files.Count == 0)
 {
-    <p class="small text-secondary mb-2">No files attached yet.</p>
+    <p class="small text-secondary mb-2">@L["No files attached yet."]</p>
 }
 else
 {
@@ -17,7 +17,7 @@ else
             <li class="mb-2">
                 <a asp-controller="MedicalAttachments" asp-action="Download" asp-route-attachmentId="@file.Id">@file.FileName</a>
                 <span class="small text-secondary ms-1">
-                    (@((file.SizeBytes / 1024.0).ToString("0.0")) KB &middot; uploaded by @file.UploadedByName on @ClinicTime.Format(file.UploadedAtUtc, ClinicZone, "yyyy-MM-dd h:mm tt"))
+                    (@((file.SizeBytes / 1024.0).ToString("0.0")) KB &middot; @L["uploaded by {0} on {1}", file.UploadedByName, ClinicTime.Format(file.UploadedAtUtc, ClinicZone, "yyyy-MM-dd h:mm tt")])
                 </span>
                 @if (!string.IsNullOrWhiteSpace(file.Description))
                 {
@@ -32,11 +32,11 @@ else
 {
     <form asp-controller="MedicalAttachments" asp-action="Upload" asp-route-recordId="@recordId" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
         <div class="col-md-5">
-            <label class="form-label" for="attachment-file-@recordId">File (PDF, JPEG or PNG, up to 10 MB)</label>
+            <label class="form-label" for="attachment-file-@recordId">@L["File (PDF, JPEG or PNG, up to 10 MB)"]</label>
             <input id="attachment-file-@recordId" type="file" name="file" class="form-control" accept="application/pdf,image/jpeg,image/png" required />
         </div>
         <div class="col-md-5">
-            <label class="form-label" for="attachment-description-@recordId">Description (optional)</label>
+            <label class="form-label" for="attachment-description-@recordId">@L["Description (optional)"]</label>
             <input id="attachment-description-@recordId" type="text" name="description" class="form-control" maxlength="500" />
         </div>
         @if (Model.QueueEntryId is Guid queueEntryId)
@@ -48,11 +48,11 @@ else
             <input type="hidden" name="patientId" value="@patientId" />
         }
         <div class="col-md-2">
-            <button type="submit" class="btn btn-outline-primary w-100">Upload</button>
+            <button type="submit" class="btn btn-outline-primary w-100">@L["Upload"]</button>
         </div>
     </form>
 }
 @if (Model.Record.CanUploadAttachments)
 {
-    <p class="small text-secondary mt-2 mb-0">Attachments are permanent: they cannot be deleted or replaced. Corrections are added as new files or addenda.</p>
+    <p class="small text-secondary mt-2 mb-0">@L["Attachments are permanent: they cannot be deleted or replaced. Corrections are added as new files or addenda."]</p>
 }

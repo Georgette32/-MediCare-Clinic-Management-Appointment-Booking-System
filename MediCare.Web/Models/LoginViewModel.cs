@@ -9,6 +9,7 @@ public sealed class LoginViewModel
     public string UserName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Enter your password.")]
+    [Display(Name = "Password")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 

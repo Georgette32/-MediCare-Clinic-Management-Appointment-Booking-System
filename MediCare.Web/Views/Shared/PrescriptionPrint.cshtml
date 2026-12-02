@@ -1,6 +1,6 @@
 @model MediCare.Application.Services.MedicalRecordView
 @{
-    ViewData["Title"] = "Prescription";
+    ViewData["Title"] = L["Prescription"].Value;
     Layout = "_PrintLayout";
     var prescription = Model.Prescription!;
     var reference = Model.RecordId.ToString("N")[..8].ToUpperInvariant();
@@ -8,20 +8,20 @@
 }
 
 <div class="mc-print-bar d-print-none">
-    <span class="mc-print-bar-title">@UiIcons.Icon("pill", small: true) Prescription for @Model.PatientName</span>
+    <span class="mc-print-bar-title">@UiIcons.Icon("pill", small: true) @L["Prescription for {0}", Model.PatientName]</span>
     <div class="mc-print-bar-act">
-        <button type="button" class="btn btn-primary btn-sm" data-print>@UiIcons.Icon("file", small: true) Print</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-close-window>Close</button>
+        <button type="button" class="btn btn-primary btn-sm" data-print>@UiIcons.Icon("file", small: true) @L["Print"]</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-close-window>@L["Close"]</button>
     </div>
 </div>
 
-<article class="mc-rxp" aria-label="Prescription">
+<article class="mc-rxp" aria-label="@L["Prescription"]">
     <header class="mc-rxp-head">
         <div class="mc-rxp-brand">
             @UiIcons.Mark(46)
             <div>
                 <span class="mc-rxp-wm">Medi<b>Care</b></span>
-                <span class="mc-rxp-tag">Clinic · Your clinic, on time</span>
+                <span class="mc-rxp-tag">@L["Clinic"] · @L["Your clinic, on time"]</span>
             </div>
         </div>
         <div class="mc-rxp-doc">
@@ -31,13 +31,13 @@
     </header>
 
     <dl class="mc-rxp-meta">
-        <div><dt>Patient</dt><dd>@Model.PatientName</dd></div>
-        <div><dt>Visit date</dt><dd>@Model.VisitDate.ToString("d MMMM yyyy")</dd></div>
-        <div><dt>Reference</dt><dd class="mc-num" dir="ltr">RX-@reference</dd></div>
+        <div><dt>@L["Patient"]</dt><dd>@Model.PatientName</dd></div>
+        <div><dt>@L["Visit date"]</dt><dd>@Model.VisitDate.ToString("d MMMM yyyy")</dd></div>
+        <div><dt>@L["Reference"]</dt><dd class="mc-num" dir="ltr">RX-@reference</dd></div>
     </dl>
 
     <section class="mc-rxp-dx">
-        <span>Diagnosis</span>
+        <span>@L["Diagnosis"]</span>
         <p>@Model.Diagnosis</p>
     </section>
 
@@ -53,7 +53,7 @@
                     </div>
                     <div class="mc-rxp-sig">
                         <span>@UiIcons.Icon("clock", small: true) @item.Frequency</span>
-                        <span>@UiIcons.Icon("cal", small: true) @item.DurationDays day@(item.DurationDays == 1 ? "" : "s")</span>
+                        <span>@UiIcons.Icon("cal", small: true) @(item.DurationDays == 1 ? L["{0} day", item.DurationDays].Value : L["{0} days", item.DurationDays].Value)</span>
                     </div>
                     @if (!string.IsNullOrWhiteSpace(item.Instructions))
                     {
@@ -67,27 +67,27 @@
     @if (!string.IsNullOrWhiteSpace(prescription.Notes))
     {
         <section class="mc-rxp-notes">
-            <span>Doctor’s notes</span>
+            <span>@L["Doctor’s notes"]</span>
             <p>@prescription.Notes</p>
         </section>
     }
 
     <footer class="mc-rxp-foot">
         <div class="mc-rxp-issued">
-            Issued <span class="mc-num">@prescription.IssuedAtUtc.ToString("d MMM yyyy")</span> (clinic date of the visit).<br />
-            Valid only with the doctor’s signature.
+            @L["Issued"] <span class="mc-num">@prescription.IssuedAtUtc.ToString("d MMM yyyy")</span> @L["(clinic date of the visit)."]<br />
+            @L["Valid only with the doctor’s signature."]
         </div>
         <div class="mc-rxp-stamp" aria-hidden="true">
             <span>@(doctorInitials.Length > 0 ? doctorInitials : "MC")</span>
         </div>
         <div class="mc-rxp-sign">
             <div class="mc-rxp-sign-line"></div>
-            <span>Signature · @Model.DoctorName</span>
+            <span>@L["Signature · {0}", Model.DoctorName]</span>
         </div>
     </footer>
 
     <div class="mc-rxp-band">
         <span>MediCare Clinic</span>
-        <span>Wishing you a quick recovery</span>
+        <span>@L["Wishing you a quick recovery"]</span>
     </div>
 </article>

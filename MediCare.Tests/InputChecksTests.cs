@@ -3,6 +3,7 @@ using MediCare.Web.Models;
 
 namespace MediCare.Tests;
 
+[UseEnglishCulture]
 public sealed class InputChecksTests
 {
     [Theory]

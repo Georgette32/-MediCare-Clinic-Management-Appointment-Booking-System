@@ -3,6 +3,7 @@ using MediCare.Web.Models;
 
 namespace MediCare.Tests;
 
+[UseEnglishCulture]
 public sealed class ClinicTimeTests
 {
     private static readonly TimeZoneInfo Cairo = ClinicTimeZoneResolver.Resolve("Africa/Cairo");

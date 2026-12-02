@@ -96,7 +96,7 @@
                         <h2 id="hist-heading">@UiIcons.Icon("file") Medical history</h2>
                         @if (history is not null)
                         {
-                            <a asp-controller="MedicalRecords" asp-action="PatientHistory" asp-route-patientId="@history.PatientId">Full history @UiIcons.Icon("chevron", small: true)</a>
+                            <a asp-controller="MedicalRecords" asp-action="PatientHistory" asp-route-patientId="@history.PatientId">Full history @UiIcons.Icon("chevron", small: true, flip: true)</a>
                         }
                     </div>
 
@@ -270,8 +270,8 @@
                     }
                 }
             </section>
-            <a class="mc-panel mc-card mc-side-link" asp-action="Schedule">@UiIcons.Icon("cal") <span><b>My schedule</b><span class="mc-sub">Working hours, breaks and days off</span></span>@UiIcons.Icon("chevron", small: true)</a>
-            <a class="mc-panel mc-card mc-side-link" asp-action="Statistics">@UiIcons.Icon("chart") <span><b>My statistics</b><span class="mc-sub">Waits, workload and no-shows</span></span>@UiIcons.Icon("chevron", small: true)</a>
+            <a class="mc-panel mc-card mc-side-link" asp-action="Schedule">@UiIcons.Icon("cal") <span><b>My schedule</b><span class="mc-sub">Working hours, breaks and days off</span></span>@UiIcons.Icon("chevron", small: true, flip: true)</a>
+            <a class="mc-panel mc-card mc-side-link" asp-action="Statistics">@UiIcons.Icon("chart") <span><b>My statistics</b><span class="mc-sub">Waits, workload and no-shows</span></span>@UiIcons.Icon("chevron", small: true, flip: true)</a>
         </aside>
     </div>
 

@@ -65,7 +65,7 @@ public sealed class NotificationsController(INotificationService notifications) 
             return Forbid();
 
         var changed = await notifications.MarkAllReadAsync(userId, cancellationToken);
-        TempData["StatusMessage"] = changed == 0 ? "No unread notifications." : $"{changed} notification{(changed == 1 ? "" : "s")} marked as read.";
+        TempData["StatusMessage"] = changed == 0 ? "No unread notifications." : "Notifications marked as read.";
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction(nameof(Index));
     }
 
