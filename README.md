@@ -9,6 +9,8 @@ It runs a clinic's day from booking to the doctor's room: appointments, the live
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-medicare58.runasp.net-0A66C2?style=for-the-badge&logo=googlechrome&logoColor=white)](https://medicare58.runasp.net)
 
+Built at **[YAT Learning Solution](https://www.yatlearning.com/)**, under the supervision of **[Eng. Ayed Ali Ayed Ali](https://www.linkedin.com/in/ayed-ali/)**.
+
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-512BD4?logo=dotnet&logoColor=white)
 ![EF Core](https://img.shields.io/badge/EF%20Core-10.0-6DB33F)
@@ -17,6 +19,7 @@ It runs a clinic's day from booking to the doctor's room: appointments, the live
 [![tests](https://github.com/Nour5080/MediCare58/actions/workflows/tests.yml/badge.svg)](https://github.com/Nour5080/MediCare58/actions/workflows/tests.yml)
 ![xUnit](https://img.shields.io/badge/tests-1%2C000%2B%20xUnit-5E2B97)
 ![Architecture](https://img.shields.io/badge/architecture-Clean-0F766E)
+![Languages](https://img.shields.io/badge/languages-English%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20(RTL)-0A66C2)
 
 </div>
 
@@ -39,7 +42,7 @@ It runs a clinic's day from booking to the doctor's room: appointments, the live
 - [Security](#security)
 - [Documentation](#documentation)
 - [License](#license)
-- [Author](#author)
+- [Team](#team)
 
 ---
 
@@ -68,7 +71,8 @@ flowchart LR
 | ⏱️ **Live queue** | Check-in, *Call Next*, walk-ins with doctor approval, grace periods and automatic No-Show |
 | 🩺 **Medical records** | Visits, addenda, printable A4 prescriptions and secure file attachments |
 | 📊 **Queue analytics** | Measured λ, μ, ρ, Wq, Ws, Lq, Ls with an M/G/1 reference model and Little's Law check |
-| 🔐 **Hardened security** | Email verification, lockout, rate limiting, forced password change, resource-level policies |
+| 🔐 **Hardened security** | Email verification, forgot-password reset, lockout, rate limiting, forced password change, resource-level policies |
+| 🌍 **Arabic and English** | One-click language switch with a full right-to-left layout, translated pages, validation messages and emails |
 | 🌗 **Polished UI** | Responsive Bootstrap 5 design, light and dark themes, Arabic and Latin fonts |
 | ✅ **Well tested** | 1,000+ unit, authorization and in-process integration tests, run on every push |
 | 🚀 **Deployed** | Running in production at [medicare58.runasp.net](https://medicare58.runasp.net) |
@@ -132,13 +136,23 @@ The app is live at **[medicare58.runasp.net](https://medicare58.runasp.net)**.
 ### 🔔 Notifications and email
 - In-app notifications for bookings, confirmations, cancellations, disruptions, reminders and staff requests.
 - New patient sign-ups are verified with an emailed **6-digit code**.
-- Password resets email a temporary password to the patient.
+- **Forgot password** on the sign-in page emails a temporary password to the account's confirmed address, and the user must change it at the next sign-in. Admin accounts and accounts without a confirmed email are never reset, a 10-minute per-account cooldown applies, and the page answers the same for every input so it never reveals which accounts exist.
+- Staff password resets by Admin email a temporary password as well.
+- The verification and temporary-password emails are sent in the language the user chose.
+
+### 🌍 Arabic and English
+- A language switch (**EN | ع**) sits next to the theme switch in the header, on both the public and signed-in layouts. The choice is remembered in a cookie.
+- Switching to Arabic flips the whole page to **right-to-left**: the `lang` and `dir` attributes, the Bootstrap RTL stylesheet and the layout all follow.
+- Text uses `IStringLocalizer`, with the English sentence as the key and one Arabic resource file. A missing translation falls back to the English text, so a page is never blank.
+- Dates, month names, queue status badges, validation messages, status alerts and client-side script messages follow the language. Phone numbers, times and counts keep Latin digits so forms and scripts keep working.
+- Translated so far: layout and navigation, home, privacy, error pages, account pages, doctor browsing and booking, appointments, medical history, prescriptions (including the print page) and notifications.
+- The Doctor, Reception, Admin and analytics screens are still English-only and are the next phase.
 
 ### ⚙️ Background maintenance
 A hosted job runs every `Clinic:Maintenance:IntervalMinutes`. It processes disruptions, applies the grace period and No-Show rules, cleans up stale queue entries, resolves the previous day's appointments and sends reminders.
 
 ### 🎨 Interface
-- A responsive Bootstrap 5 interface with Arabic and Latin fonts served locally.
+- A responsive Bootstrap 5 interface in English and Arabic (right-to-left), with Arabic and Latin fonts served locally.
 - A "Premium Medical" identity: deep navy, royal blue and cyan, a heart-and-cross logo, and custom illustrations on the sign-in, sign-up and home pages.
 - Animated light and dark themes, with each user's choice remembered.
 - An account pop-up in the top bar for every role: profile, password change, a shortcut for that role, and sign out.
@@ -194,7 +208,8 @@ flowchart TD
 | Area | Technology |
 |---|---|
 | Runtime | .NET 10 (SDK `10.0.401`, pinned in `global.json`) |
-| Web | ASP.NET Core MVC, Razor, Bootstrap 5, vanilla JavaScript |
+| Web | ASP.NET Core MVC, Razor, Bootstrap 5 (with RTL), vanilla JavaScript |
+| Localization | ASP.NET Core request localization, `IStringLocalizer` with `.resx` resources (English and Egyptian Arabic) |
 | Data | Entity Framework Core 10, SQL Server / LocalDB |
 | Identity | ASP.NET Core Identity with role-based authorization and custom policies |
 | Email | SMTP (Gmail) for verification codes and password resets |
@@ -285,6 +300,8 @@ dotnet run --project MediCare.Web -- --seed-demo-today
 | `MedicalFiles:StoragePath` | Folder for medical attachments. Must be outside `wwwroot`. | `App_Data/medical-files` |
 | `MedicalFiles:MaxFileSizeBytes` | Maximum attachment size | `10485760` (10 MB) |
 | `RateLimiting:Auth` / `RateLimiting:Register` | Request limits for sign-in and sign-up | 10 per minute / 5 per hour |
+| `Site:PublicBaseUrl` | The public address put into emailed links. It is used instead of the request's Host header, which a client can forge. Leave it empty in development. | empty |
+| `AllowedHosts` | Host names the site answers to | `localhost` |
 | `Email:*` | SMTP sender settings. Set the password with User Secrets or environment variables only. | — |
 | `BootstrapAdmin:*` | First Admin account. Set it with User Secrets or environment variables only. | — |
 
@@ -296,7 +313,7 @@ dotnet run --project MediCare.Web -- --seed-demo-today
 dotnet test MediCare.slnx
 ```
 
-The suite has **1,000+ tests** (1,005 test cases from 780 test methods): domain and service unit tests, authorization tests for every role, hand-computed analytics tests, and integration tests. The integration tests start the real web application in-process against a **disposable LocalDB database** that is created and deleted automatically, so LocalDB must be available on the machine.
+The suite has **1,000+ tests** (more than 1,000 test cases from 846 test methods): domain and service unit tests, authorization tests for every role, hand-computed analytics tests, localization and language-switch tests, and integration tests. The integration tests start the real web application in-process against a **disposable LocalDB database** that is created and deleted automatically, so LocalDB must be available on the machine.
 
 GitHub Actions runs the whole suite on Windows with LocalDB on every push and pull request to `main` ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
@@ -323,6 +340,8 @@ MediCare.slnx
 - Passwords of at least 12 characters, and account lockout for 15 minutes after 5 failed attempts.
 - Email verification for patient sign-ups, and temporary passwords that must be changed at the next sign-in, both enforced by middleware.
 - Deactivating an account changes its security stamp, which ends its open sessions.
+- Forgot password never resets Admin accounts or accounts without a confirmed email, has a per-account cooldown, and answers the same for every input.
+- Emailed links use the configured public address instead of the request's Host header, and `AllowedHosts` is limited to the live site and localhost.
 - Rate limiting on sign-in and sign-up.
 - Anti-forgery validation on every form, hardened authentication cookies and security headers.
 - Medical files are stored outside the web root and served only after an authorization check.
@@ -340,6 +359,7 @@ MediCare.slnx
 | [`docs/TECHNICAL_SPECIFICATION.md`](docs/TECHNICAL_SPECIFICATION.md) | Technical specification and phases |
 | [`docs/ANALYTICS_MODEL.md`](docs/ANALYTICS_MODEL.md) | Queue metrics, formulas and model assumptions |
 | [`docs/QUEUEING_MODEL_REVIEW.md`](docs/QUEUEING_MODEL_REVIEW.md) | Review of the queueing model and its fixes |
+| [`docs/analysis/`](docs/analysis) | Before/after and slot-length simulations |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Confirmed business rules and design decisions |
 | [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Current system summary |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Phase checklist |
@@ -353,13 +373,24 @@ Released under the [MIT License](LICENSE).
 
 ---
 
-## Author
+## Team
 
-<div align="center">
+<div >
 
-**Nour Mohamed Mahmoud**
+MediCare was built at **[YAT Learning Solution](https://www.yatlearning.com/)**, under the supervision of **[Eng. Ayed Ali](https://www.linkedin.com/in/ayed-ali/)**.
 
-Designed, built, tested and deployed end to end.
+| # | Team member |
+|:---:|:---|
+| 1 | **Nour Mohamed Mahmoud** |
+| 2 | **Georgette Nagy** |
+| 3 | **Rehab Ezzat** |
+| 4 | **Mohamed Shaaban** |
+| 5 | **Alaa Osama** |
+
+| 🏢 Company | 👨‍🏫 Instructor |
+|:---:|:---:|
+| **[YAT Learning Solution](https://www.yatlearning.com/)** | **[Eng. Ayed Ali](https://www.linkedin.com/in/ayed-ali/)** |
+
 
 [![GitHub](https://img.shields.io/badge/GitHub-Nour5080-181717?logo=github&logoColor=white)](https://github.com/Nour5080)
 
