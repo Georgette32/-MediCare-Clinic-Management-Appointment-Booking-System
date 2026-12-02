@@ -20,6 +20,7 @@ public sealed class AdminController(
     IConfiguration configuration,
     IOptions<WalkInAdmissionApprovalOptions> walkInOptions,
     IPasswordResetService passwordReset,
+    INotificationService notifications,
     ILogger<AdminController> logger) : Controller
 {
     [HttpGet("Admin/DoctorSchedule/{doctorId:guid?}")]
@@ -136,6 +137,14 @@ public sealed class AdminController(
         }
 
         logger.LogInformation("Admin {ActorUserId} reset the password of {Role} account {TargetUserId}.", adminId, result.Role, result.UserId);
+        try
+        {
+            await notifications.NotifyUserAsync(result.UserId!.Value, new NotificationDraft("PasswordReset", "Your password was reset", "An administrator reset your password. If you didn't ask for this, contact the clinic administrator."), cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Telling account {TargetUserId} about its password reset failed.", result.UserId);
+        }
         Response.Headers.CacheControl = "no-store, no-cache";
         return View("~/Views/Shared/PasswordReset.cshtml", new AccountCreatedViewModel
         {

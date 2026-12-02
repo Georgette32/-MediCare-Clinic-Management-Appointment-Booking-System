@@ -40,6 +40,8 @@ public sealed class IdentityProfileStore(UserManager<ApplicationUser> users) : I
         user.Email = email;
         user.NormalizedEmail = email is null ? null : users.NormalizeEmail(email);
         user.EmailConfirmed = false;
+        // A new address must be proven with a code before it is trusted; the session guard keeps the account on the verify page until then.
+        user.RequiresEmailVerification = email is not null;
 
         try
         {

@@ -385,8 +385,8 @@
   <data name="Notifications marked as read." xml:space="preserve">
     <value>تم تحديد الإشعارات كمقروءة.</value>
   </data>
-  <data name="If that account has a confirmed email address, we have sent a temporary password to it. Check your inbox (and spam), then sign in with it. You will be asked to choose a new password straight away." xml:space="preserve">
-    <value>إذا كان لهذا الحساب بريد إلكتروني مؤكد، فقد أرسلنا إليه كلمة مرور مؤقتة. افحص صندوق الوارد (والرسائل غير المرغوبة)، ثم سجّل الدخول بها. سيُطلب منك اختيار كلمة مرور جديدة فورًا.</value>
+  <data name="If that account has a confirmed email address, we have sent it a link to choose a new password. Check your inbox (and spam). The link works once, for one hour, and your current password keeps working until you use it." xml:space="preserve">
+    <value>إذا كان لهذا الحساب بريد إلكتروني مؤكد، فقد أرسلنا إليه رابطًا لاختيار كلمة مرور جديدة. افحص صندوق الوارد (والرسائل غير المرغوبة). يعمل الرابط مرة واحدة ولمدة ساعة، وتظل كلمة مرورك الحالية تعمل حتى تستخدمه.</value>
   </data>
   <data name="The {0} field is required." xml:space="preserve">
     <value>حقل {0} مطلوب.</value>
@@ -613,6 +613,12 @@
   <data name="Give this temporary password directly to {0}. It is shown only on this page." xml:space="preserve">
     <value>سلّم كلمة المرور المؤقتة هذه مباشرة إلى {0}. تظهر في هذه الصفحة فقط.</value>
   </data>
+  <data name="The temporary password was emailed to {0}. It is not shown here, so only they can read it." xml:space="preserve">
+    <value>أُرسلت كلمة المرور المؤقتة إلى بريد {0} الإلكتروني، ولا تظهر هنا حتى لا يقرأها غيره.</value>
+  </data>
+  <data name="The previous password no longer works, existing sign-ins have ended, and the account must change the emailed password at its next sign-in." xml:space="preserve">
+    <value>كلمة المرور السابقة لم تعد تعمل، وانتهت كل جلسات الدخول المفتوحة، ويجب تغيير كلمة المرور المرسلة بالبريد عند أول تسجيل دخول.</value>
+  </data>
   <data name="Role" xml:space="preserve">
     <value>الدور الوظيفي</value>
   </data>
@@ -639,33 +645,6 @@
   </data>
   <data name="Request ID:" xml:space="preserve">
     <value>رقم الطلب:</value>
-  </data>
-  <data name="Development Mode" xml:space="preserve">
-    <value>وضع التطوير</value>
-  </data>
-  <data name="Swapping to" xml:space="preserve">
-    <value>التبديل إلى بيئة</value>
-  </data>
-  <data name="environment will display more detailed information about the error that occurred." xml:space="preserve">
-    <value>سيعرض تفاصيل أدق عن الخطأ الذي وقع.</value>
-  </data>
-  <data name="The Development environment shouldn't be enabled for deployed applications." xml:space="preserve">
-    <value>لا ينبغي تفعيل بيئة Development في التطبيقات المنشورة.</value>
-  </data>
-  <data name="It can result in displaying sensitive information from exceptions to end users." xml:space="preserve">
-    <value>قد يؤدي ذلك إلى عرض معلومات حساسة من الاستثناءات للمستخدمين النهائيين.</value>
-  </data>
-  <data name="For local debugging, enable the" xml:space="preserve">
-    <value>للتصحيح المحلي، فعّل بيئة</value>
-  </data>
-  <data name="environment by setting the" xml:space="preserve">
-    <value>عن طريق ضبط متغير البيئة</value>
-  </data>
-  <data name="environment variable to" xml:space="preserve">
-    <value>إلى</value>
-  </data>
-  <data name="and restarting the app." xml:space="preserve">
-    <value>ثم أعد تشغيل التطبيق.</value>
   </data>
   <data name="Patients use their mobile number; staff use their username." xml:space="preserve">
     <value>المرضى يسجّلون الدخول برقم الموبايل، والموظفون باسم المستخدم.</value>
@@ -763,11 +742,23 @@
   <data name="Back to sign in" xml:space="preserve">
     <value>العودة إلى تسجيل الدخول</value>
   </data>
-  <data name="Enter the mobile number or email you sign in with. We email a temporary password to the address on your account." xml:space="preserve">
-    <value>أدخل رقم الموبايل أو البريد الإلكتروني الذي تسجّل به الدخول. سنرسل كلمة مرور مؤقتة إلى العنوان المسجّل في حسابك.</value>
+  <data name="Enter the mobile number or email you sign in with. We email a link to choose a new password to the address on your account." xml:space="preserve">
+    <value>أدخل رقم الموبايل أو البريد الإلكتروني الذي تسجّل به الدخول. سنرسل رابطًا لاختيار كلمة مرور جديدة إلى العنوان المسجّل في حسابك.</value>
   </data>
-  <data name="Email me a temporary password" xml:space="preserve">
-    <value>أرسل لي كلمة مرور مؤقتة</value>
+  <data name="Email me a reset link" xml:space="preserve">
+    <value>أرسل لي رابط إعادة التعيين</value>
+  </data>
+  <data name="Choose a new password" xml:space="preserve">
+    <value>اختر كلمة مرور جديدة</value>
+  </data>
+  <data name="This link has expired or was already used. Ask for a new one." xml:space="preserve">
+    <value>انتهت صلاحية هذا الرابط أو سبق استخدامه. اطلب رابطًا جديدًا.</value>
+  </data>
+  <data name="Save new password" xml:space="preserve">
+    <value>حفظ كلمة المرور الجديدة</value>
+  </data>
+  <data name="Your password was changed. Sign in with the new one." xml:space="preserve">
+    <value>تم تغيير كلمة مرورك. سجّل الدخول بكلمة المرور الجديدة.</value>
   </data>
   <data name="No email on your account? Ask reception to reset it." xml:space="preserve">
     <value>ليس لحسابك بريد إلكتروني؟ اطلب من الاستقبال إعادة ضبطه.</value>

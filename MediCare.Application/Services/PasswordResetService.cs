@@ -27,10 +27,10 @@ public interface IPasswordResetService
     Task<PasswordResetResult> ResetPatientPasswordAsync(Guid patientId, Guid actorUserId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// "Forgot password" from the sign-in page: replaces the password of an active Patient, Doctor or Receptionist account
-    /// with a temporary one that the caller emails to the account's own address. Never an Admin account.
+    /// Whether "Forgot password" may email this account a reset link. Never an Admin, an inactive or an unknown account.
+    /// Changes nothing.
     /// </summary>
-    Task<PasswordResetResult> ResetOwnPasswordAsync(Guid userId, CancellationToken cancellationToken);
+    Task<bool> CanResetOwnPasswordAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public sealed class PasswordResetService(
@@ -87,22 +87,18 @@ public sealed class PasswordResetService(
         return await ResetAsync(target, PatientRole, cancellationToken);
     }
 
-    public async Task<PasswordResetResult> ResetOwnPasswordAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<bool> CanResetOwnPasswordAsync(Guid userId, CancellationToken cancellationToken)
     {
         var target = await identity.FindAccountAsync(userId, cancellationToken);
         if (target is null || !target.IsActive)
-            return PasswordResetResult.Failure("The account cannot be reset.");
+            return false;
         // An Admin is never reset without being signed in: anyone could otherwise lock the clinic's administrator out.
         if (target.Roles.Contains(AdminRole))
-            return PasswordResetResult.Failure("The account cannot be reset.");
+            return false;
 
-        var role = target.Roles.Contains(PatientRole) ? PatientRole
-            : target.Roles.Contains(DoctorRole) ? DoctorRole
-            : target.Roles.Contains(ReceptionistRole) ? ReceptionistRole
-            : null;
-        return role is null
-            ? PasswordResetResult.Failure("The account cannot be reset.")
-            : await ResetAsync(target, role, cancellationToken);
+        return target.Roles.Contains(PatientRole)
+            || target.Roles.Contains(DoctorRole)
+            || target.Roles.Contains(ReceptionistRole);
     }
 
     private async Task<PasswordResetResult> ResetAsync(IdentityAccountSnapshot target, string role, CancellationToken cancellationToken)

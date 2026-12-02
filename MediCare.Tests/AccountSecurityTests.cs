@@ -15,6 +15,18 @@ public sealed class AccountSecurityTests
         Assert.Contains("BootstrapAdmin:Email", exception.Message);
     }
 
+    [Fact]
+    public void Bootstrap_admin_keys_can_be_left_out_entirely_but_not_half_set()
+    {
+        Assert.Null(InitialAdminSettings.FromConfigurationIfPresent(new ConfigurationBuilder().Build()));
+
+        var partial = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["BootstrapAdmin:Email"] = "admin@example.invalid" })
+            .Build();
+        var exception = Assert.Throws<InvalidOperationException>(() => InitialAdminSettings.FromConfigurationIfPresent(partial));
+        Assert.Contains("BootstrapAdmin:Password", exception.Message);
+    }
+
     [Theory]
     [InlineData("/Home/Index", true, true)]
     [InlineData("/Account/Login", true, true)]

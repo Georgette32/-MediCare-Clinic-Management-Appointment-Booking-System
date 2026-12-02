@@ -72,6 +72,9 @@ public sealed class AccountCreatedViewModel
     /// <summary>After a patient password reset: whether the temporary password was also emailed.</summary>
     public string? EmailNotice { get; init; }
 
+    /// <summary>After a reset whose temporary password was emailed to a confirmed address: the page leaves the password out.</summary>
+    public bool PasswordEmailed { get; init; }
+
     public string FullName { get; init; } = string.Empty;
     public string UserName { get; init; } = string.Empty;
     public string Role { get; init; } = string.Empty;
@@ -91,4 +94,23 @@ public sealed class ChangePasswordViewModel
     [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password), Compare(nameof(NewPassword), ErrorMessage = ValidationText.Compare)]
     [Display(Name = "Confirm new password")]
     public string ConfirmPassword { get; set; } = string.Empty;
+}
+
+public sealed class ResetPasswordViewModel
+{
+    public Guid UserId { get; set; }
+
+    [Required(ErrorMessage = ValidationText.Required)]
+    public string Token { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password), MinLength(12, ErrorMessage = ValidationText.MinLength)]
+    [Display(Name = "New password")]
+    public string NewPassword { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = ValidationText.Required), DataType(DataType.Password), Compare(nameof(NewPassword), ErrorMessage = ValidationText.Compare)]
+    [Display(Name = "Confirm new password")]
+    public string ConfirmPassword { get; set; } = string.Empty;
+
+    /// <summary>The link is expired, already used, or was never valid: the page says so and offers a new link.</summary>
+    public bool LinkInvalid { get; init; }
 }

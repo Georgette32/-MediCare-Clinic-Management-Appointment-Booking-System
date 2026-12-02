@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 
 namespace MediCare.Tests.Integration;
 
-/// <summary>Mail is built on the request thread, so switching to Arabic first gives the user an Arabic temporary-password email.</summary>
+/// <summary>Mail is built on the request thread, so switching to Arabic first gives the user an Arabic reset-link email.</summary>
 [Collection(PageWorldCollection.Name)]
 public sealed partial class LocalizedEmailFlowTests(PageWorldFixture world)
 {
     private const string FormPath = "/Account/ForgotPassword";
 
     [Fact]
-    public async Task Forgot_password_in_arabic_sends_an_arabic_email_with_a_latin_password()
+    public async Task Forgot_password_in_arabic_sends_an_arabic_email_with_a_working_latin_link()
     {
         var doctor = await world.Data.CreateDoctorAsync();
         var session = PageSession.Anonymous(world.Factory);
@@ -21,19 +21,18 @@ public sealed partial class LocalizedEmailFlowTests(PageWorldFixture world)
 
         var message = Assert.Single(world.Factory.Emails.Sent,
             item => string.Equals(item.ToAddress, doctor.UserName, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("كلمة مرور MediCare المؤقتة", message.Subject);
+        Assert.Equal("اختر كلمة مرور جديدة لـ MediCare", message.Subject);
         Assert.Contains("dir=\"rtl\"", message.HtmlBody, StringComparison.Ordinal);
 
-        var temporaryPassword = ArabicTemporaryPasswordRegex().Match(message.TextBody).Groups[1].Value;
-        Assert.NotEmpty(temporaryPassword);
-        Assert.Matches(@"^[\x21-\x7E]+$", temporaryPassword);   // printable ASCII only: no Arabic-Indic digits or letters
+        var link = ResetLinkRegex().Match(message.TextBody).Value;
+        Assert.NotEmpty(link);
+        Assert.Matches(@"^[\x21-\x7E]+$", link);   // printable ASCII only: no Arabic-Indic digits or letters
 
-        // The emailed password is a real one: it signs in and leads to the forced change-password page.
-        var signedIn = await PageSession.SignInAsync(world.Factory, doctor.UserName, temporaryPassword);
-        var forced = await signedIn.GetAsync("/");
-        Assert.Equal("/Account/ChangePassword", PageSession.LocationPath(forced));
+        // The emailed link is a real one: it opens the form to choose a new password.
+        var page = await session.GetOkHtmlAsync(link);
+        Assert.Contains("name=\"NewPassword\"", page, StringComparison.Ordinal);
     }
 
-    [GeneratedRegex(@"هي:\s+(\S+)")]
-    private static partial Regex ArabicTemporaryPasswordRegex();
+    [GeneratedRegex(@"/Account/ResetPassword\?\S+")]
+    private static partial Regex ResetLinkRegex();
 }

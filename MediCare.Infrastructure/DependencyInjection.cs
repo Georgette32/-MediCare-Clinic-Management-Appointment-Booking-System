@@ -78,6 +78,7 @@ public static class DependencyInjection
             services.AddSingleton<MediCare.Infrastructure.Email.IEmailSender, MediCare.Infrastructure.Email.LogEmailSender>();
         services.AddScoped<IEmailVerificationService, EmailVerificationService>();
         services.AddScoped<ITemporaryPasswordMailer, TemporaryPasswordMailer>();
+        services.AddScoped<IPasswordResetLinkMailer, PasswordResetLinkMailer>();
         services.AddScoped<IAccountProvisioningRepository, EfAccountProvisioningRepository>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
         services.AddScoped<IPatientAccountLookup, EfPatientAccountLookup>();
@@ -140,13 +141,16 @@ public static class DependencyInjection
             {
                 // Default character-class rules stay on; the length matches the UI validation (12).
                 options.Password.RequiredLength = 12;
-                options.Lockout.MaxFailedAccessAttempts = 5;
+                // Backstop only; LoginThrottle handles normal wrong-password slow-down per account and address.
+                options.Lockout.MaxFailedAccessAttempts = 50;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddEntityFrameworkStores<MediCareDbContext>()
             .AddDefaultTokenProviders()
             .AddClaimsPrincipalFactory<MediCareClaimsPrincipalFactory>();
+        // Password reset links work for one hour (Identity's default is a day).
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
 
         // Explicit paths so a signed-in user without the role gets the friendly access-denied page, not a blank 403.
         services.ConfigureApplicationCookie(options =>

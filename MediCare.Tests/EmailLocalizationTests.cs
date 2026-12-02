@@ -69,13 +69,11 @@ public sealed partial class EmailLocalizationTests
         Assert.False(HasArabic(message.TextBody));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Arabic_temporary_password_email_is_right_to_left_and_keeps_the_password_verbatim(bool requestedByUser)
+    [Fact]
+    public void Arabic_temporary_password_email_is_right_to_left_and_keeps_the_password_verbatim()
     {
         const string Password = "Ab3$-temp<pass>";
-        var message = UnderCulture("ar", () => TemporaryPasswordEmail.Build("Nour Mohamed", Password, "nour@example.com", Site, requestedByUser));
+        var message = UnderCulture("ar", () => TemporaryPasswordEmail.Build("Nour Mohamed", Password, "nour@example.com", Site));
 
         Assert.True(message.Sensitive);
         Assert.True(HasArabic(message.Subject));
@@ -91,26 +89,46 @@ public sealed partial class EmailLocalizationTests
     }
 
     [Fact]
-    public void Arabic_temporary_password_email_says_what_to_do_when_it_was_not_the_user()
-    {
-        var self = UnderCulture("ar", () => TemporaryPasswordEmail.Build("Nour Mohamed", "Zz9-temp", "nour@example.com", Site, requestedByUser: true));
-        var reception = UnderCulture("ar", () => TemporaryPasswordEmail.Build("Nour Mohamed", "Zz9-temp", "nour@example.com", Site, requestedByUser: false));
-
-        Assert.NotEqual(self.TextBody, reception.TextBody);
-        Assert.NotEqual(self.HtmlBody, reception.HtmlBody);
-        Assert.True(self.TextBody.Length > reception.TextBody.Length, "The self-service mail carries the longer 'not you' advice.");
-    }
-
-    [Fact]
     public void English_temporary_password_email_is_unchanged()
     {
-        var message = UnderCulture("en-US", () => TemporaryPasswordEmail.Build("Nour Mohamed", "Ab3$-temp<pass>", "nour@example.com", Site, requestedByUser: true));
+        var message = UnderCulture("en-US", () => TemporaryPasswordEmail.Build("Nour Mohamed", "Ab3$-temp<pass>", "nour@example.com", Site));
 
         Assert.Equal("Your MediCare temporary password", message.Subject);
-        Assert.Contains("You asked to reset your MediCare password. Your temporary password is:", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("The clinic reception reset your MediCare password. Your temporary password is:", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("<html lang=\"en\">", message.HtmlBody, StringComparison.Ordinal);
         Assert.DoesNotContain("dir=\"rtl\"", message.HtmlBody, StringComparison.Ordinal);
         Assert.False(HasArabic(message.HtmlBody));
         Assert.False(HasArabic(message.TextBody));
+    }
+
+    private const string ResetUrl = "https://clinic.example/Account/ResetPassword?userId=1&token=a%2Bb";
+
+    [Fact]
+    public void English_password_reset_link_email_has_the_link_in_text_and_encoded_in_html()
+    {
+        var message = UnderCulture("en-US", () => PasswordResetLinkEmail.Build("Nour Mohamed", ResetUrl, "nour@example.com"));
+
+        Assert.Equal("Choose a new MediCare password", message.Subject);
+        Assert.True(message.Sensitive);
+        Assert.Contains("\n" + ResetUrl + "\n", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Your current password keeps working until you use it.", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://clinic.example/Account/ResetPassword?userId=1&amp;token=a%2Bb\"", message.HtmlBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("dir=\"rtl\"", message.HtmlBody, StringComparison.Ordinal);
+        Assert.False(HasArabic(message.HtmlBody));
+    }
+
+    [Fact]
+    public void Arabic_password_reset_link_email_is_right_to_left_and_keeps_the_link_verbatim()
+    {
+        var message = UnderCulture("ar", () => PasswordResetLinkEmail.Build("Nour Mohamed", ResetUrl, "nour@example.com"));
+
+        Assert.Equal("اختر كلمة مرور جديدة لـ MediCare", message.Subject);
+        Assert.True(message.Sensitive);
+        Assert.True(HasArabic(message.TextBody));
+        Assert.Contains("\n" + ResetUrl + "\n", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("dir=\"rtl\"", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("lang=\"ar\"", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("dir=\"ltr\"", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("&amp;token=a%2Bb", message.HtmlBody, StringComparison.Ordinal);
     }
 }

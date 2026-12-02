@@ -16,6 +16,16 @@ public sealed record InitialAdminSettings(string Email, string Password, string 
         return new InitialAdminSettings(email.Trim(), password, fullName.Trim());
     }
 
+    /// <summary>
+    /// Null when none of the BootstrapAdmin keys is set, so they can be removed from the server once the first Admin
+    /// exists. A partial set is still an error.
+    /// </summary>
+    public static InitialAdminSettings? FromConfigurationIfPresent(IConfiguration configuration) =>
+        new[] { "BootstrapAdmin:Email", "BootstrapAdmin:Password", "BootstrapAdmin:FullName" }
+            .All(key => string.IsNullOrWhiteSpace(configuration[key]))
+            ? null
+            : FromConfiguration(configuration);
+
     private static string Required(IConfiguration configuration, string key) =>
         !string.IsNullOrWhiteSpace(configuration[key])
             ? configuration[key]!
@@ -32,7 +42,8 @@ public static class InitialAdminSeeder
         MediCareRoles.Patient
     ];
 
-    public static async Task SeedAsync(IServiceProvider services, InitialAdminSettings settings)
+    /// <summary>Creates the roles, and the first Admin from <paramref name="settings"/>. With no settings an Admin must already exist.</summary>
+    public static async Task SeedAsync(IServiceProvider services, InitialAdminSettings? settings)
     {
         using var scope = services.CreateScope();
         var provider = scope.ServiceProvider;
@@ -48,6 +59,14 @@ public static class InitialAdminSeeder
         }
 
         var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (settings is null)
+        {
+            if (await userManager.GetUsersInRoleAsync(MediCareRoles.Admin) is { Count: > 0 })
+                return;
+            throw new InvalidOperationException(
+                "No Admin account exists yet. Set BootstrapAdmin:Email, BootstrapAdmin:Password and BootstrapAdmin:FullName to create the first one.");
+        }
+
         var dbContext = provider.GetRequiredService<MediCareDbContext>();
         await using var transaction = await dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var admin = await userManager.FindByEmailAsync(settings.Email);

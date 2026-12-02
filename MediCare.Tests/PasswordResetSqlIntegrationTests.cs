@@ -46,7 +46,7 @@ public sealed class PasswordResetSqlIntegrationTests(LocalDbDatabaseFixture data
             var account = await users.FindByNameAsync(phone);
             Assert.NotNull(account);
             Assert.True(account!.LockoutEnabled, "New accounts must be lockout-enabled by the production policy.");
-            for (var attempt = 0; attempt < 5; attempt++)
+            for (var attempt = 0; attempt < users.Options.Lockout.MaxFailedAccessAttempts; attempt++)
                 await users.AccessFailedAsync(account);
             Assert.True(await users.IsLockedOutAsync(account));
             stampBefore = account.SecurityStamp!;

@@ -3,11 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace MediCare.Tests.Integration;
 
-/// <summary>"Forgot your password?" on the sign-in page, end to end: the emailed temporary password and its limits.</summary>
+/// <summary>"Forgot your password?" on the sign-in page, end to end: the emailed one-time reset link and its limits.</summary>
 [Collection(PageWorldCollection.Name)]
 public sealed partial class ForgotPasswordFlowTests(PageWorldFixture world)
 {
     private const string FormPath = "/Account/ForgotPassword";
+    private const string ResetPath = "/Account/ResetPassword";
+    private const string NewPassword = "PageTests-Reset-Pa55word!";
+    private const string SentMessage = "we have sent it a link to choose a new password";
+    private const string ExpiredMessage = "This link has expired or was already used. Ask for a new one.";
 
     [Fact]
     public async Task The_sign_in_page_links_to_the_forgot_password_page()
@@ -18,7 +22,7 @@ public sealed partial class ForgotPasswordFlowTests(PageWorldFixture world)
     }
 
     [Fact]
-    public async Task Asking_for_a_temporary_password_emails_it_replaces_the_old_one_and_forces_a_change()
+    public async Task Asking_for_a_reset_link_emails_it_and_keeps_the_old_password_working()
     {
         var doctor = await world.Data.CreateDoctorAsync();
         var session = PageSession.Anonymous(world.Factory);
@@ -27,36 +31,84 @@ public sealed partial class ForgotPasswordFlowTests(PageWorldFixture world)
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(FormPath, PageSession.LocationPath(response));
         var confirmation = await session.GetOkHtmlAsync(FormPath);
-        Assert.Contains("we have sent a temporary password", confirmation, StringComparison.Ordinal);
+        Assert.Contains(SentMessage, confirmation, StringComparison.Ordinal);
 
         var message = Assert.Single(EmailsTo(doctor.UserName));
         Assert.True(message.Sensitive);
-        Assert.Contains("you asked to reset your MediCare password", message.HtmlBody, StringComparison.Ordinal);
-        var temporaryPassword = TemporaryPasswordRegex().Match(message.TextBody).Groups[1].Value;
-        Assert.NotEmpty(temporaryPassword);
+        Assert.Contains(ResetLink(message), message.TextBody, StringComparison.Ordinal);
 
-        // The old password stops working; the emailed one signs in but only leads to the change-password page.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => PageSession.SignInAsync(world.Factory, doctor.UserName, doctor.Password));
-        var signedIn = await PageSession.SignInAsync(world.Factory, doctor.UserName, temporaryPassword);
-        var forced = await signedIn.GetAsync("/");
-        Assert.Equal(HttpStatusCode.Redirect, forced.StatusCode);
-        Assert.Equal("/Account/ChangePassword", PageSession.LocationPath(forced));
+        // Nothing changes until the link is used, so the current password still signs in.
+        Assert.NotNull(await PageSession.SignInAsync(world.Factory, doctor.UserName, doctor.Password));
     }
 
     [Fact]
-    public async Task A_second_request_inside_the_cooldown_sends_nothing_and_changes_nothing()
+    public async Task The_link_sets_a_new_password_once()
+    {
+        var doctor = await world.Data.CreateDoctorAsync();
+        var session = PageSession.Anonymous(world.Factory);
+        await session.PostFormAsync(FormPath, FormPath, [new("UserName", doctor.UserName)]);
+        var link = ResetLink(Assert.Single(EmailsTo(doctor.UserName)));
+
+        var page = await session.GetOkHtmlAsync(link);
+        Assert.Contains("Choose a new password", page, StringComparison.Ordinal);
+
+        var response = await session.PostFormAsync(ResetPath, link,
+        [
+            new("UserId", QueryValue(link, "userId")),
+            new("Token", QueryValue(link, "token")),
+            new("NewPassword", NewPassword),
+            new("ConfirmPassword", NewPassword)
+        ]);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Account/Login", PageSession.LocationPath(response));
+
+        Assert.NotNull(await PageSession.SignInAsync(world.Factory, doctor.UserName, NewPassword));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PageSession.SignInAsync(world.Factory, doctor.UserName, doctor.Password));
+
+        // The same link cannot be used twice.
+        var again = await session.GetOkHtmlAsync(link);
+        Assert.Contains(ExpiredMessage, again, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_tampered_link_is_refused_and_changes_nothing()
+    {
+        var doctor = await world.Data.CreateDoctorAsync();
+        var session = PageSession.Anonymous(world.Factory);
+        await session.PostFormAsync(FormPath, FormPath, [new("UserName", doctor.UserName)]);
+        var userId = QueryValue(ResetLink(Assert.Single(EmailsTo(doctor.UserName))), "userId");
+
+        var tampered = await session.GetOkHtmlAsync($"{ResetPath}?userId={userId}&token=bogus");
+        Assert.Contains(ExpiredMessage, tampered, StringComparison.Ordinal);
+
+        // A form posted with a bogus token is refused the same way; the antiforgery token comes from another page of the session.
+        var post = await session.PostFormAsync(ResetPath, FormPath,
+        [
+            new("UserId", userId),
+            new("Token", "bogus"),
+            new("NewPassword", NewPassword),
+            new("ConfirmPassword", NewPassword)
+        ]);
+        Assert.Equal(HttpStatusCode.OK, post.StatusCode);
+        Assert.Contains(ExpiredMessage, await post.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        Assert.NotNull(await PageSession.SignInAsync(world.Factory, doctor.UserName, doctor.Password));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PageSession.SignInAsync(world.Factory, doctor.UserName, NewPassword));
+    }
+
+    [Fact]
+    public async Task A_second_request_inside_the_cooldown_sends_nothing_and_the_first_link_still_works()
     {
         var doctor = await world.Data.CreateDoctorAsync();
         var session = PageSession.Anonymous(world.Factory);
 
         await session.PostFormAsync(FormPath, FormPath, [new("UserName", doctor.UserName)]);
-        var firstPassword = TemporaryPasswordRegex().Match(Assert.Single(EmailsTo(doctor.UserName)).TextBody).Groups[1].Value;
+        var link = ResetLink(Assert.Single(EmailsTo(doctor.UserName)));
 
         var again = await session.PostFormAsync(FormPath, FormPath, [new("UserName", doctor.UserName)]);
         Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
         Assert.Single(EmailsTo(doctor.UserName));
-        // The first temporary password is still the current one.
-        Assert.NotNull(await PageSession.SignInAsync(world.Factory, doctor.UserName, firstPassword));
+        Assert.Contains("Choose a new password", await session.GetOkHtmlAsync(link), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -69,12 +121,12 @@ public sealed partial class ForgotPasswordFlowTests(PageWorldFixture world)
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(FormPath, PageSession.LocationPath(response));
-        Assert.Contains("we have sent a temporary password", await session.GetOkHtmlAsync(FormPath), StringComparison.Ordinal);
+        Assert.Contains(SentMessage, await session.GetOkHtmlAsync(FormPath), StringComparison.Ordinal);
         Assert.Empty(EmailsTo(unknown));
     }
 
     [Fact]
-    public async Task A_patient_with_no_confirmed_email_is_not_reset()
+    public async Task A_patient_with_no_confirmed_email_is_not_sent_a_link()
     {
         var patient = await world.Data.CreatePatientAsync();
         var session = PageSession.Anonymous(world.Factory);
@@ -82,12 +134,11 @@ public sealed partial class ForgotPasswordFlowTests(PageWorldFixture world)
         var response = await session.PostFormAsync(FormPath, FormPath, [new("UserName", patient.PhoneNumber)]);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        // Nothing could be delivered, so the password must still be the one the patient knows.
         Assert.NotNull(await PageSession.SignInAsync(world.Factory, patient.PhoneNumber, patient.Password));
     }
 
     [Fact]
-    public async Task An_admin_account_cannot_be_reset_from_the_sign_in_page()
+    public async Task An_admin_account_is_not_sent_a_link_from_the_sign_in_page()
     {
         var session = PageSession.Anonymous(world.Factory);
 
@@ -112,6 +163,22 @@ public sealed partial class ForgotPasswordFlowTests(PageWorldFixture world)
     private List<MediCare.Infrastructure.Email.EmailMessage> EmailsTo(string address) =>
         world.Factory.Emails.Sent.Where(item => string.Equals(item.ToAddress, address, StringComparison.OrdinalIgnoreCase)).ToList();
 
-    [GeneratedRegex(@"temporary password is:\s+(\S+)")]
-    private static partial Regex TemporaryPasswordRegex();
+    /// <summary>The path and query of the reset link in the email, still URL-escaped as it was sent.</summary>
+    private static string ResetLink(MediCare.Infrastructure.Email.EmailMessage message)
+    {
+        var match = ResetLinkRegex().Match(message.TextBody);
+        Assert.True(match.Success, "The email has no reset link.");
+        return match.Value;
+    }
+
+    /// <summary>Reads one query value from a link and unescapes it, so a token can be posted back as the raw value.</summary>
+    private static string QueryValue(string link, string name)
+    {
+        var query = link[(link.IndexOf('?') + 1)..];
+        var pair = query.Split('&').Select(part => part.Split('=', 2)).First(parts => parts[0] == name);
+        return Uri.UnescapeDataString(pair[1]);
+    }
+
+    [GeneratedRegex(@"/Account/ResetPassword\?[^\s]+")]
+    private static partial Regex ResetLinkRegex();
 }

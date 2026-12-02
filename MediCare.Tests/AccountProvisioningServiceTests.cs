@@ -48,7 +48,7 @@ public sealed class AccountProvisioningServiceTests
         var service = fixture.CreateService();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateDoctorAsync(
-            new CreateDoctorAccountRequest("doctor@example.invalid", "Dr Example", SpecializationId, 25), CancellationToken.None));
+            new CreateDoctorAccountRequest("doctor@example.invalid", "Dr Example", SpecializationId, 25), fixture.AdminId, CancellationToken.None));
 
         Assert.Empty(fixture.Identity.Users);
         Assert.Empty(fixture.Repository.Doctors);
@@ -61,7 +61,7 @@ public sealed class AccountProvisioningServiceTests
     {
         var fixture = new Fixture();
         var result = await fixture.CreateService().CreateDoctorAsync(
-            new CreateDoctorAccountRequest("doctor@example.invalid", "Dr Example", SpecializationId, 0), CancellationToken.None);
+            new CreateDoctorAccountRequest("doctor@example.invalid", "Dr Example", SpecializationId, 0), fixture.AdminId, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Empty(fixture.Identity.Users);
@@ -74,11 +74,55 @@ public sealed class AccountProvisioningServiceTests
         var fixture = new Fixture();
         fixture.Identity.ExistingEmail = "doctor@example.invalid";
         var result = await fixture.CreateService().CreateDoctorAsync(
-            new CreateDoctorAccountRequest("doctor@example.invalid", "Dr Example", SpecializationId, 25), CancellationToken.None);
+            new CreateDoctorAccountRequest("doctor@example.invalid", "Dr Example", SpecializationId, 25), fixture.AdminId, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Empty(fixture.Identity.Users);
         Assert.Contains("already exists", Assert.Single(result.Errors), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Receptionist_actor_cannot_create_a_doctor_account()
+    {
+        var fixture = new Fixture();
+        var result = await fixture.CreateService().CreateDoctorAsync(
+            new CreateDoctorAccountRequest("doctor@example.invalid", "Dr Example", SpecializationId, 25), fixture.ReceptionistId, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("You are not allowed to create this account.", Assert.Single(result.Errors));
+        Assert.Null(fixture.Identity.LastRole);
+        Assert.False(fixture.UnitOfWork.WasCommitted);
+        Assert.Empty(fixture.Identity.Users);
+        Assert.Empty(fixture.Repository.Doctors);
+    }
+
+    [Fact]
+    public async Task Receptionist_actor_cannot_create_a_receptionist_account()
+    {
+        var fixture = new Fixture();
+        var result = await fixture.CreateService().CreateReceptionistAsync(
+            new CreateStaffAccountRequest("reception@example.invalid", "Reception Example"), fixture.ReceptionistId, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("You are not allowed to create this account.", Assert.Single(result.Errors));
+        Assert.Null(fixture.Identity.LastRole);
+        Assert.False(fixture.UnitOfWork.WasCommitted);
+        Assert.Empty(fixture.Identity.Users);
+    }
+
+    [Fact]
+    public async Task Patient_actor_cannot_create_a_patient_account()
+    {
+        var fixture = new Fixture();
+        var result = await fixture.CreateService().CreatePatientAsync(
+            new CreatePatientAccountRequest("010 1234 5678", "Patient Example"), fixture.PatientId, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("You are not allowed to create this account.", Assert.Single(result.Errors));
+        Assert.Null(fixture.Identity.LastRole);
+        Assert.False(fixture.UnitOfWork.WasCommitted);
+        Assert.Empty(fixture.Identity.Users);
+        Assert.Empty(fixture.Repository.Patients);
     }
 
     [Fact]
@@ -87,9 +131,9 @@ public sealed class AccountProvisioningServiceTests
         var fixture = new Fixture();
         var service = fixture.CreateService();
         var first = await service.CreateReceptionistAsync(
-            new CreateStaffAccountRequest("reception@example.invalid", "Reception Example"), CancellationToken.None);
+            new CreateStaffAccountRequest("reception@example.invalid", "Reception Example"), fixture.AdminId, CancellationToken.None);
         var second = await service.CreateReceptionistAsync(
-            new CreateStaffAccountRequest("reception2@example.invalid", "Reception Example 2"), CancellationToken.None);
+            new CreateStaffAccountRequest("reception2@example.invalid", "Reception Example 2"), fixture.AdminId, CancellationToken.None);
 
         Assert.True(first.Succeeded);
         Assert.True(second.Succeeded);
@@ -105,7 +149,7 @@ public sealed class AccountProvisioningServiceTests
     {
         var fixture = new Fixture();
         var result = await fixture.CreateService().CreatePatientAsync(
-            new CreatePatientAccountRequest("010 1234 5678", "Patient Example"), CancellationToken.None);
+            new CreatePatientAccountRequest("010 1234 5678", "Patient Example"), fixture.ReceptionistId, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         Assert.Equal("+201012345678", result.CanonicalPhone);
@@ -183,8 +227,17 @@ public sealed class AccountProvisioningServiceTests
         public FakeAccountRepository Repository { get; } = new();
         public FakeUnitOfWork UnitOfWork { get; }
         public bool FailOnSave { get; init; }
+        public Guid AdminId { get; } = Guid.NewGuid();
+        public Guid ReceptionistId { get; } = Guid.NewGuid();
+        public Guid PatientId { get; } = Guid.NewGuid();
 
-        public Fixture() => UnitOfWork = new FakeUnitOfWork(this);
+        public Fixture()
+        {
+            UnitOfWork = new FakeUnitOfWork(this);
+            Identity.Accounts[AdminId] = new IdentityAccountSnapshot(AdminId, "admin", "Admin", true, ["Admin"]);
+            Identity.Accounts[ReceptionistId] = new IdentityAccountSnapshot(ReceptionistId, "reception", "Reception", true, ["Receptionist"]);
+            Identity.Accounts[PatientId] = new IdentityAccountSnapshot(PatientId, "patient", "Patient", true, ["Patient"]);
+        }
 
         public IAccountProvisioningService CreateService()
         {
@@ -203,6 +256,7 @@ public sealed class AccountProvisioningServiceTests
     private sealed class FakeIdentityStore : IIdentityAccountStore
     {
         public List<Guid> Users { get; } = [];
+        public Dictionary<Guid, IdentityAccountSnapshot> Accounts { get; } = [];
         public string? LastUserName { get; private set; }
         public bool LastMustChangePassword { get; private set; }
         public bool LastRequireEmailVerification { get; private set; }
@@ -230,7 +284,7 @@ public sealed class AccountProvisioningServiceTests
         }
 
         public Task<IdentityAccountSnapshot?> FindAccountAsync(Guid userId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            Task.FromResult<IdentityAccountSnapshot?>(Accounts.GetValueOrDefault(userId));
 
         public Task<IdentityPasswordResetResult> ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

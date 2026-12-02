@@ -136,12 +136,13 @@ public sealed class SqlServerConstraintIntegrationTests
             var roleCreation = await roleManager.CreateAsync(new IdentityRole<Guid>(MediCareRoles.Doctor) { Id = Guid.NewGuid() });
             Assert.True(roleCreation.Succeeded);
 
+            var adminId = await CreateAdminActorAsync(scope.ServiceProvider);
             var service = new AccountProvisioningService(
                 new IdentityAccountStore(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>()),
                 new FailAfterIdentityDoctorRepository(new EfAccountProvisioningRepository(context)),
                 new EfUnitOfWork(context));
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateDoctorAsync(
-                new CreateDoctorAccountRequest("rollback-doctor@example.invalid", "Rollback Doctor", specializationId, 20), CancellationToken.None));
+                new CreateDoctorAccountRequest("rollback-doctor@example.invalid", "Rollback Doctor", specializationId, 20), adminId, CancellationToken.None));
             Assert.False(await context.Users.AnyAsync(user => user.UserName == "rollback-doctor@example.invalid"));
         }
     }
@@ -159,9 +160,10 @@ public sealed class SqlServerConstraintIntegrationTests
         var users = services.GetRequiredService<UserManager<ApplicationUser>>();
         var store = new IdentityAccountStore(users);
         var service = new AccountProvisioningService(store, new EfAccountProvisioningRepository(context), new EfUnitOfWork(context));
+        var adminId = await CreateAdminActorAsync(services);
 
         var receptionPhone = UniqueEgyptianPhone();
-        var reception = await service.CreatePatientAsync(new CreatePatientAccountRequest(receptionPhone, "Reception Patient"), CancellationToken.None);
+        var reception = await service.CreatePatientAsync(new CreatePatientAccountRequest(receptionPhone, "Reception Patient"), adminId, CancellationToken.None);
         Assert.True(reception.Succeeded, string.Join(", ", reception.Errors));
         Assert.NotNull(await users.FindByNameAsync(receptionPhone));
 
@@ -195,6 +197,8 @@ public sealed class SqlServerConstraintIntegrationTests
             await using var provider = BuildProductionIdentityProvider(isolated.ConnectionString);
             await InitialAdminSeeder.SeedAsync(provider, settings);
             await InitialAdminSeeder.SeedAsync(provider, settings);
+            // Once an Admin exists, the BootstrapAdmin keys can be removed from the server.
+            await InitialAdminSeeder.SeedAsync(provider, null);
 
             await using var scope = provider.CreateAsyncScope();
             var services = scope.ServiceProvider;
@@ -277,6 +281,17 @@ public sealed class SqlServerConstraintIntegrationTests
             var created = await roles.CreateAsync(new IdentityRole<Guid>(role) { Id = Guid.NewGuid() });
             Assert.True(created.Succeeded, $"Could not create role '{role}'.");
         }
+    }
+
+    /// <summary>Creates a uniquely named Admin account so the provisioning service's actor check has a real Admin to find.</summary>
+    private static async Task<Guid> CreateAdminActorAsync(IServiceProvider services)
+    {
+        await EnsureRolesAsync(services, MediCareRoles.Admin);
+        var store = new IdentityAccountStore(services.GetRequiredService<UserManager<ApplicationUser>>());
+        var email = $"admin-{Guid.NewGuid():N}@example.invalid";
+        var created = await store.CreateAsync(email, email, "Admin Actor", null, MediCareRoles.Admin, "Admin-Pa55word!", false, false, CancellationToken.None);
+        Assert.True(created.Succeeded, string.Join(", ", created.Errors));
+        return created.UserId;
     }
 
     private static string UniqueEgyptianPhone() => "+2010" + Random.Shared.Next(100_000_000).ToString("D8");
@@ -777,7 +792,7 @@ public sealed class SqlServerConstraintIntegrationTests
 
         await using (var context = CreateContext())
         {
-            var record = await new EfMedicalRecordRepository(context).GetRecordByIdAsync(recordId, CancellationToken.None);
+            var record = await new EfMedicalRecordRepository(context, new MediCare.Infrastructure.Time.SystemClinicClock(TimeProvider.System, TimeZoneInfo.Utc)).GetRecordByIdAsync(recordId, CancellationToken.None);
             record!.SetPrescription(seed.DoctorId, date,
                 [new("Aspirin", "75 mg", "Once daily", 30, null), new("Paracetamol", "500 mg", "Twice daily", 5, null)], null, now);
             await context.SaveChangesAsync();
@@ -785,7 +800,7 @@ public sealed class SqlServerConstraintIntegrationTests
 
         await using (var context = CreateContext())
         {
-            var record = await new EfMedicalRecordRepository(context).GetRecordByIdAsync(recordId, CancellationToken.None);
+            var record = await new EfMedicalRecordRepository(context, new MediCare.Infrastructure.Time.SystemClinicClock(TimeProvider.System, TimeZoneInfo.Utc)).GetRecordByIdAsync(recordId, CancellationToken.None);
             record!.SetPrescription(seed.DoctorId, date, [new("Aspirin", "100 mg", "Once daily", 30, "After food")], "Replaced", now.AddMinutes(1));
             record.AddAddendum(seed.DoctorId, date.AddDays(1), "Lab result normal", now.AddDays(1));
             record.AddAttachment(MedicalAttachment.Create(recordId, seed.DoctorId, "ecg.pdf", "application/pdf", 10,

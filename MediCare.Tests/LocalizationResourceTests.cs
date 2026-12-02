@@ -28,6 +28,7 @@ public sealed partial class LocalizationResourceTests
         "Views/Account/Register.cshtml",
         "Views/Account/VerifyEmail.cshtml",
         "Views/Account/ForgotPassword.cshtml",
+        "Views/Account/ResetPassword.cshtml",
         "Views/Account/ChangePassword.cshtml",
         "Views/Account/Profile.cshtml",
         "Views/Account/AccessDenied.cshtml",

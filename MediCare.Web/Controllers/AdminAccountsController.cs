@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using MediCare.Application.Services;
 using MediCare.Infrastructure.Identity;
 using MediCare.Web.Models;
@@ -24,6 +25,8 @@ public sealed class AdminAccountsController(IAccountProvisioningService accounts
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Doctor(DoctorAccountViewModel model, CancellationToken cancellationToken)
     {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+            return Forbid();
         if (!ModelState.IsValid)
         {
             await LoadSpecializationsAsync(model, cancellationToken);
@@ -31,7 +34,7 @@ public sealed class AdminAccountsController(IAccountProvisioningService accounts
         }
 
         var result = await accounts.CreateDoctorAsync(new CreateDoctorAccountRequest(
-            model.Email, model.FullName, model.SpecializationId!.Value, model.AppointmentDurationMinutes!.Value), cancellationToken);
+            model.Email, model.FullName, model.SpecializationId!.Value, model.AppointmentDurationMinutes!.Value), actorId, cancellationToken);
         if (!result.Succeeded)
         {
             AddErrors(result.Errors);
@@ -56,10 +59,12 @@ public sealed class AdminAccountsController(IAccountProvisioningService accounts
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Receptionist(StaffAccountViewModel model, CancellationToken cancellationToken)
     {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+            return Forbid();
         if (!ModelState.IsValid)
             return View(model);
 
-        var result = await accounts.CreateReceptionistAsync(new CreateStaffAccountRequest(model.Email, model.FullName), cancellationToken);
+        var result = await accounts.CreateReceptionistAsync(new CreateStaffAccountRequest(model.Email, model.FullName), actorId, cancellationToken);
         if (!result.Succeeded)
         {
             AddErrors(result.Errors);
