@@ -3,25 +3,34 @@ using System.Net;
 namespace MediCare.Infrastructure.Email;
 
 /// <summary>
-/// The branded "your temporary password" message sent after reception resets a patient password. It carries no username
+/// The branded "your temporary password" message sent after reception resets a password, or after "Forgot password". It carries no username
 /// or phone number, so the password alone is not enough to sign in.
 /// </summary>
 public static class TemporaryPasswordEmail
 {
     private const string Font = "'Readex Pro','Segoe UI',Helvetica,Arial,sans-serif";
 
-    public static EmailMessage Build(string fullName, string temporaryPassword, string toAddress, string siteUrl)
+    /// <param name="requestedByUser">True for "Forgot password" on the sign-in page; false when reception reset it.</param>
+    public static EmailMessage Build(string fullName, string temporaryPassword, string toAddress, string siteUrl, bool requestedByUser = false)
     {
         var firstName = VerificationEmail.FirstName(fullName);
         var site = siteUrl.TrimEnd('/');
         var signIn = site + "/Account/Login";
 
+        // Who started the reset changes the wording; the self-service mail also says what to do if it was not them.
+        var reason = requestedByUser ? "You asked to reset your MediCare password." : "The clinic reception reset your MediCare password.";
+        var reasonHtml = requestedByUser ? "you asked to reset your MediCare password." : "the clinic reception reset your MediCare password.";
+        var signInWith = requestedByUser ? "your usual mobile number or username" : "your mobile number";
+        var notYou = requestedByUser
+            ? "Didn't ask for this? Your old password no longer works. Sign in with the password above and choose a new one, or contact the clinic reception."
+            : "Didn't ask for this? Contact the clinic reception.";
+
         var text =
             $"Hi {firstName},\n\n" +
-            "The clinic reception reset your MediCare password. Your temporary password is:\n\n" +
+            $"{reason} Your temporary password is:\n\n" +
             $"{temporaryPassword}\n\n" +
-            $"Sign in with your mobile number at {signIn}. You will be asked to choose a new password straight away.\n\n" +
-            "Didn't ask for this? Contact the clinic reception.\n\nMediCare\n";
+            $"Sign in with {signInWith} at {signIn}. You will be asked to choose a new password straight away.\n\n" +
+            $"{notYou}\n\nMediCare\n";
 
         var html = $$"""
 <!doctype html>
@@ -37,14 +46,14 @@ public static class TemporaryPasswordEmail
     <tr><td style="height:4px;line-height:4px;font-size:0;background:#1456a8;background-image:linear-gradient(90deg,#1456a8,#2ec4c6);">&nbsp;</td></tr>
     <tr><td style="padding:40px 40px 0;">
       <h1 style="margin:0 0 14px;font-size:26px;line-height:34px;font-weight:600;">Your temporary password</h1>
-      <p style="margin:0;font-size:15px;line-height:24px;color:#4b5f80;">Hi {{Encode(firstName)}}, the clinic reception reset your MediCare password.</p>
+      <p style="margin:0;font-size:15px;line-height:24px;color:#4b5f80;">Hi {{Encode(firstName)}}, {{reasonHtml}}</p>
     </td></tr>
     <tr><td style="padding:24px 40px 0;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#dce8fa;border-radius:12px;"><tr><td align="center" style="padding:22px 12px;font-family:Consolas,'Courier New',monospace;font-size:20px;line-height:28px;font-weight:700;color:#0a1f44;word-break:break-all;">{{Encode(temporaryPassword)}}</td></tr></table>
     </td></tr>
-    <tr><td style="padding:24px 40px 0;font-size:15px;line-height:24px;color:#4b5f80;">Sign in with your mobile number. You will be asked to choose a new password straight away.</td></tr>
+    <tr><td style="padding:24px 40px 0;font-size:15px;line-height:24px;color:#4b5f80;">Sign in with {{signInWith}}. You will be asked to choose a new password straight away.</td></tr>
     <tr><td style="padding:22px 40px 0;"><a href="{{Encode(signIn)}}" style="display:inline-block;background:#1456a8;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:10px;">Sign in to MediCare</a></td></tr>
-    <tr><td style="padding:24px 40px 36px;font-size:13px;line-height:20px;color:#4b5f80;">Didn&rsquo;t ask for this? Contact the clinic reception.</td></tr>
+    <tr><td style="padding:24px 40px 36px;font-size:13px;line-height:20px;color:#4b5f80;">{{Encode(notYou)}}</td></tr>
   </table>
   <p style="margin:20px 0 0;font-family:{{Font}};font-size:12px;line-height:18px;color:#6a7fa0;">MediCare &middot; This is an automated message; replies aren&rsquo;t read.</p>
 </td></tr></table>

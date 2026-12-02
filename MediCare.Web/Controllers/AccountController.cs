@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using MediCare.Web.Models;
 using MediCare.Web.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace MediCare.Web.Controllers;
 
@@ -20,8 +21,15 @@ public sealed class AccountController(
     TimeProvider time,
     IWebHostEnvironment environment,
     IConfiguration configuration,
-    Microsoft.Extensions.Options.IOptions<MediCare.Infrastructure.Email.EmailOptions> emailOptions) : Controller
+    Microsoft.Extensions.Options.IOptions<MediCare.Infrastructure.Email.EmailOptions> emailOptions,
+    IPasswordResetService passwordReset,
+    ITemporaryPasswordMailer temporaryPasswordMailer,
+    Microsoft.Extensions.Caching.Memory.IMemoryCache memoryCache,
+    ILogger<AccountController> logger) : Controller
 {
+    /// <summary>Minimum gap between two "Forgot password" resets of the same account, so it cannot be used to flood an inbox or keep an account locked out.</summary>
+    private static readonly TimeSpan ForgotPasswordCooldown = TimeSpan.FromMinutes(10);
+
     [Authorize]
     [HttpGet]
     public async Task<IActionResult> Profile(CancellationToken cancellationToken)
@@ -307,6 +315,74 @@ public sealed class AccountController(
         // reveals which accounts exist; it still says what to check.
         ModelState.AddModelError(string.Empty, LoginFailureMessage(model.UserName));
         return View(model);
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RateLimitPolicies.Otp)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model, CancellationToken cancellationToken)
+    {
+        if (InputChecks.LoginUserNameProblem(model.UserName) is string problem)
+        {
+            ModelState.Remove(nameof(ForgotPasswordViewModel.UserName));
+            ModelState.AddModelError(nameof(ForgotPasswordViewModel.UserName), problem);
+        }
+        if (!ModelState.IsValid)
+            return View(model);
+
+        await SendTemporaryPasswordAsync(model.UserName, cancellationToken);
+
+        // Same answer whether or not an account matched, so this page cannot be used to find out who has an account.
+        TempData["ForgotPasswordSent"] = true;
+        return RedirectToAction(nameof(ForgotPassword));
+    }
+
+    private async Task SendTemporaryPasswordAsync(string input, CancellationToken cancellationToken)
+    {
+        var userName = LoginUserName.Resolve(input);
+        var user = await userManager.FindByNameAsync(userName);
+        // Patients sign in with their mobile number, so their email is not their user name; look it up as an address.
+        if (user is null && userName.Contains('@'))
+        {
+            try
+            {
+                user = await userManager.FindByEmailAsync(userName);
+            }
+            catch (InvalidOperationException)
+            {
+                // Two accounts share this address; there is no safe account to pick.
+                return;
+            }
+        }
+
+        // The password is only replaced when the new one can be delivered: an active account with a confirmed address.
+        // Resetting an account whose email was never confirmed would lock its owner out for nothing.
+        if (user is null || !user.IsActive || !user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email))
+            return;
+
+        var cooldownKey = "forgot-password:" + user.Id;
+        if (memoryCache.TryGetValue(cooldownKey, out _))
+            return;
+        memoryCache.Set(cooldownKey, true, ForgotPasswordCooldown);
+
+        var reset = await passwordReset.ResetOwnPasswordAsync(user.Id, cancellationToken);
+        if (!reset.Succeeded)
+        {
+            memoryCache.Remove(cooldownKey);
+            return;
+        }
+
+        logger.LogInformation("Account {UserId} asked for a temporary password from the sign-in page.", user.Id);
+        var mail = await temporaryPasswordMailer.SendAsync(
+            user.Id, reset.TemporaryPassword!, SiteUrl, cancellationToken, requestedByUser: true);
+        // The old password is already replaced; a failed send must not also make the owner wait out the cooldown.
+        if (mail.Status != TemporaryPasswordMailStatus.Sent)
+            memoryCache.Remove(cooldownKey);
     }
 
     [Authorize]

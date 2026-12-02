@@ -39,7 +39,7 @@
                 <input asp-for="RememberMe" class="form-check-input" />
                 <label asp-for="RememberMe" class="form-check-label"></label>
             </div>
-            <span class="text-secondary">Forgot your password? Ask reception to reset it.</span>
+            <a asp-action="ForgotPassword">Forgot your password?</a>
         </div>
         <button type="submit" class="btn btn-primary mc-btn-block">Sign in</button>
         <p class="mc-signin-alt">New patient? <a asp-action="Register">Create an account</a></p>

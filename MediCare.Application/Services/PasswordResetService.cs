@@ -25,6 +25,12 @@ public interface IPasswordResetService
 
     /// <summary>Reception or Admin resets a Patient account password, identified by the patient profile id.</summary>
     Task<PasswordResetResult> ResetPatientPasswordAsync(Guid patientId, Guid actorUserId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// "Forgot password" from the sign-in page: replaces the password of an active Patient, Doctor or Receptionist account
+    /// with a temporary one that the caller emails to the account's own address. Never an Admin account.
+    /// </summary>
+    Task<PasswordResetResult> ResetOwnPasswordAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public sealed class PasswordResetService(
@@ -79,6 +85,24 @@ public sealed class PasswordResetService(
             return PasswordResetResult.Failure("This patient's account is inactive and cannot be reset.");
 
         return await ResetAsync(target, PatientRole, cancellationToken);
+    }
+
+    public async Task<PasswordResetResult> ResetOwnPasswordAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var target = await identity.FindAccountAsync(userId, cancellationToken);
+        if (target is null || !target.IsActive)
+            return PasswordResetResult.Failure("The account cannot be reset.");
+        // An Admin is never reset without being signed in: anyone could otherwise lock the clinic's administrator out.
+        if (target.Roles.Contains(AdminRole))
+            return PasswordResetResult.Failure("The account cannot be reset.");
+
+        var role = target.Roles.Contains(PatientRole) ? PatientRole
+            : target.Roles.Contains(DoctorRole) ? DoctorRole
+            : target.Roles.Contains(ReceptionistRole) ? ReceptionistRole
+            : null;
+        return role is null
+            ? PasswordResetResult.Failure("The account cannot be reset.")
+            : await ResetAsync(target, role, cancellationToken);
     }
 
     private async Task<PasswordResetResult> ResetAsync(IdentityAccountSnapshot target, string role, CancellationToken cancellationToken)

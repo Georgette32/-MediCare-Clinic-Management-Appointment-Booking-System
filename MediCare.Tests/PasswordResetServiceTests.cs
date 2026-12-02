@@ -126,6 +126,35 @@ public sealed class PasswordResetServiceTests
         Assert.Equal(0, fixture.UnitOfWork.CommitCount);
     }
 
+    [Theory]
+    [MemberData(nameof(SelfServiceRoles))]
+    public async Task Forgot_password_resets_an_active_patient_doctor_or_receptionist_without_an_actor(Guid userId)
+    {
+        var fixture = new Fixture();
+        var result = await fixture.Service.ResetOwnPasswordAsync(userId, CancellationToken.None);
+
+        Assert.True(result.Succeeded, result.Message);
+        Assert.Equal(userId, result.UserId);
+        Assert.False(string.IsNullOrEmpty(result.TemporaryPassword));
+        Assert.Equal(result.TemporaryPassword, fixture.Identity.Accounts[userId].Password);
+        Assert.True(fixture.Identity.Accounts[userId].MustChangePassword);
+        Assert.Equal(1, fixture.UnitOfWork.CommitCount);
+    }
+
+    public static TheoryData<Guid> SelfServiceRoles => new() { PatientUserId, DoctorId, ReceptionId };
+
+    [Fact]
+    public async Task Forgot_password_never_resets_an_admin_an_inactive_or_an_unknown_account()
+    {
+        var fixture = new Fixture();
+        fixture.Identity.Accounts[DoctorId].IsActive = false;
+
+        Assert.False((await fixture.Service.ResetOwnPasswordAsync(AdminId, CancellationToken.None)).Succeeded);
+        Assert.False((await fixture.Service.ResetOwnPasswordAsync(DoctorId, CancellationToken.None)).Succeeded);
+        Assert.False((await fixture.Service.ResetOwnPasswordAsync(Guid.NewGuid(), CancellationToken.None)).Succeeded);
+        Assert.Equal(0, fixture.Identity.ResetCalls);
+    }
+
     private sealed class Fixture
     {
         public Fixture(bool failReset = false)
